@@ -165,10 +165,10 @@
                   </div>
                   <div class="mini-portal-body">
                     <div class="mini-portal-top">
-                      <strong>Scholar Learning Hub (Grades 6, 7 &amp; 10)</strong>
-                      <span class="badge badge-emerald">3 Profiles</span>
+                      <strong>Scholar Learning Hub (Grades K–12)</strong>
+                      <span class="badge badge-emerald">Cloud Synced</span>
                     </div>
-                    <p>Switch between Micah (6th), Hannah (7th), and Lucas (10th) to view courses, grades &amp; pacing.</p>
+                    <p>Add each child (Kindergarten through Grade 12) and view their daily lessons, grades &amp; pacing on any computer.</p>
                   </div>
                   <span class="arrow-indicator">→</span>
                 </div>
@@ -388,6 +388,7 @@
               <span class="mono-label">ENROLLED CREDITS</span>
               <strong id="catalogEnrolledCount">6 Courses (6.0 Credits)</strong>
             </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="window.openCurriculumPdfCenter && window.openCurriculumPdfCenter()">📄 36-Week Standards PDF</button>
             <button class="btn btn-primary btn-sm" data-nav="student">Go to My Courses</button>
           </div>
         </div>
@@ -627,6 +628,7 @@
               </select>
               <button class="btn btn-secondary btn-sm" data-nav="lesson">Resume Lesson →</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="window.openEogEocExamCenter && window.openEogEocExamCenter()">🏛️ EOG / EOC Final Exams</button>
+              <button type="button" class="btn btn-emerald btn-sm" onclick="window.openCurriculumPdfCenter && window.openCurriculumPdfCenter()">📄 36-Week Standards PDF</button>
             </div>
           </div>
         </div>
@@ -1151,10 +1153,11 @@
           </div>
           <div class="parent-actions-top">
             <button type="button" class="btn btn-emerald btn-sm" id="openAddStudentModalBtn" onclick="window.openAcademyAddStudentModal && window.openAcademyAddStudentModal()">+ Add Child &amp; Choose Courses</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="window.openCurriculumPdfCenter && window.openCurriculumPdfCenter()">📄 Branded 36-Week Curriculum PDF (180 Days)</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="window.openEogEocExamCenter && window.openEogEocExamCenter()">🏛️ EOG / EOC Final Exams</button>
             <button class="btn btn-outline btn-sm" id="approvePacingBtn">✓ Approve Weekly Pacing Log</button>
             <button class="btn btn-outline btn-sm" id="openPrintableCertificateBtn">🖨️ Print Official Certificate &amp; Transcript</button>
-            <button class="btn btn-primary btn-sm" id="downloadTranscriptBtn">Download Official Transcript (.txt)</button>
+            <button class="btn btn-outline btn-sm" id="downloadTranscriptBtn">Download Transcript (.txt)</button>
           </div>
         </div>
       </div>
@@ -1409,6 +1412,7 @@
           <li><button class="footer-link" data-jump-pathway="6">Middle School (Grades 6–8)</button></li>
           <li><button class="footer-link" data-jump-pathway="9">High School &amp; Careers (Grades 9–12)</button></li>
           <li><button class="footer-link" onclick="window.openEogEocExamCenter && window.openEogEocExamCenter()">State EOG / EOC Final Exams</button></li>
+          <li><button class="footer-link" onclick="window.openCurriculumPdfCenter && window.openCurriculumPdfCenter()">📄 36-Week Curriculum &amp; Standards PDF</button></li>
           <li><a class="footer-link" href="https://www.ixl.com/" target="_blank" rel="noopener noreferrer" style="text-decoration:none; display:inline-block;">🚀 IXL Extra Practice ↗</a></li>
         </ul>
       </div>
@@ -1424,20 +1428,22 @@
   <script src="data.js?v=20261125h"></script>
   <script src="curriculum_7_12.js?v=20261125h"></script>
   <script src="career_electives.js?v=20261125m"></script>
-  <script src="k12_expansion.js?v=20261125j"></script>
+  <script src="k12_expansion.js?v=20261129a"></script>
   <script src="k5_library_books.js?v=20261125h"></script>
   <script src="library_book_expander.js?v=20261125m"></script>
   <script src="grade_k_curriculum.js?v=20261125m"></script>
   <script src="grade_1_curriculum.js?v=20261125m"></script>
   <script src="grade_2_curriculum.js?v=20261125m"></script>
+  <script src="grade_4_curriculum.js?v=20261129a"></script>
   <script src="student_curriculum_engine.js?v=20261125m"></script>
   <script src="eog_eoc_exams.js?v=20261125i"></script>
+  <script src="curriculum_pdf_generator.js?v=20261129a"></script>
   <script src="bible_offline_80books.js"></script>
   <script src="bible_offline_bbe.js"></script>
   <script src="bible_full_chapters.js"></script>
   <script src="visuals.js?v=20261125h"></script>
   <script src="k5_visuals_and_layout.js?v=20261125l"></script>
-  <script src="cloud_sync.js?v=20261125h"></script>
-  <script src="app.js?v=20261125m"></script>
+  <script src="cloud_sync.js?v=20261129b"></script>
+  <script src="app.js?v=20261129b"></script>
 </body>
 </html>

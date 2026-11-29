@@ -7,6 +7,9 @@
 
   let session = loadStoredSession();
   let lastSyncTime = null;
+  let lastSyncError = null;
+  let lastSyncCode = null;
+  let lastSyncState = "idle"; // "idle" | "syncing" | "synced" | "error"
   let cloudConnected = false;
 
   function normalizeUsername(rawInput) {
@@ -81,10 +84,52 @@
     };
     if (useAuthToken && session && session.access_token) {
       h.Authorization = `Bearer ${session.access_token}`;
-    } else {
-      h.Authorization = `Bearer ${SUPABASE_KEY}`;
     }
     return h;
+  }
+
+  function updateSyncBadges(text, isError) {
+    ["cloudSyncStatusBadge", "parentCloudSyncBadge"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text;
+      el.classList.remove("badge-emerald", "badge-gold", "badge-navy");
+      if (isError) {
+        el.style.background = "#FEE2E2";
+        el.style.color = "#991B1B";
+        el.style.border = "1px solid #FCA5A5";
+      } else {
+        el.style.background = "";
+        el.style.color = "";
+        el.style.border = "";
+        el.classList.add("badge-emerald");
+      }
+    });
+  }
+
+  async function parseSupabaseError(res) {
+    let body = null;
+    try {
+      body = await res.json();
+    } catch (e) {
+      // non-JSON response
+    }
+    const code = (body && (body.code || body.error_code)) || String(res.status);
+    const msg = (body && (body.message || body.msg || body.error_description || body.hint)) || `HTTP ${res.status}`;
+    if (code === "42501" || /permission denied/i.test(msg)) {
+      return {
+        status: res.status,
+        code: "42501",
+        isPermissionError: true,
+        error: "Supabase table permissions (42501) are locked. Run the GRANT SQL block in Supabase SQL Editor once to enable cross-computer sync."
+      };
+    }
+    return {
+      status: res.status,
+      code,
+      isPermissionError: false,
+      error: msg
+    };
   }
 
   async function verifyInviteCode(code) {
@@ -278,6 +323,9 @@
     }
     saveStoredSession(null);
     lastSyncTime = null;
+    lastSyncError = null;
+    lastSyncCode = null;
+    lastSyncState = "idle";
   }
 
   // Extract a lightweight, FERPA-isolated family snapshot (<25 KB) for instant cloud sync
@@ -414,73 +462,171 @@
   }
 
   let syncDebounceTimer = null;
-  async function pushSnapshotNow(fullState) {
-    if (!session || !session.access_token || !session.user) return false;
+  async function pushSnapshotNow(fullState, options) {
+    if (!session || !session.access_token || !session.user) {
+      return { ok: false, notSignedIn: true, error: "Not signed into a Cloud Family Account." };
+    }
+    const opts = options || {};
     const compact = buildCompactFamilySnapshot(fullState);
-    const doPost = () =>
+    const cleanStudents = extractRealStudents(compact && compact.students);
+    const studentCount = Object.keys(cleanStudents).length;
+
+    // ANTI-WIPE GUARD: Never let a blank/new computer accidentally overwrite cloud children with {}
+    // unless explicitly removing the last child (allowEmptyStudents === true).
+    if (studentCount === 0 && !opts.allowEmptyStudents) {
+      return { ok: false, skippedEmpty: true, studentCount: 0 };
+    }
+    if (compact) compact.students = cleanStudents;
+
+    const payloadBody = JSON.stringify({
+      user_id: session.user.id,
+      state_json: compact,
+      updated_at: new Date().toISOString()
+    });
+
+    const doUpsert = () =>
       fetch(`${SUPABASE_URL}/rest/v1/family_state_snapshots?on_conflict=user_id`, {
         method: "POST",
         headers: { ...getHeaders(true), Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: payloadBody
+      });
+
+    const doPatch = () =>
+      fetch(`${SUPABASE_URL}/rest/v1/family_state_snapshots?user_id=eq.${encodeURIComponent(session.user.id)}`, {
+        method: "PATCH",
+        headers: { ...getHeaders(true), Prefer: "return=minimal" },
         body: JSON.stringify({
-          user_id: session.user.id,
           state_json: compact,
           updated_at: new Date().toISOString()
         })
       });
+
+    lastSyncState = "syncing";
     try {
-      let res = await doPost();
-      if (res.status === 401 && (await refreshAuthSession())) {
-        res = await doPost();
+      let res = await doUpsert();
+      if (res.status === 401) {
+        const peek = await parseSupabaseError(res.clone());
+        if (!peek.isPermissionError && (await refreshAuthSession())) {
+          res = await doUpsert();
+        }
+      }
+      if (res.status === 409) {
+        res = await doPatch();
       }
       if (res.ok) {
         lastSyncTime = new Date().toLocaleTimeString();
+        lastSyncError = null;
+        lastSyncCode = null;
+        lastSyncState = "synced";
         cloudConnected = true;
-        const badge = document.getElementById("cloudSyncStatusBadge");
-        if (badge) badge.textContent = `☁️ Cloud Synced (${lastSyncTime})`;
-        return true;
+        updateSyncBadges(`☁️ Cloud Synced · ${studentCount} ${studentCount === 1 ? "Child" : "Children"} (${lastSyncTime})`, false);
+        return { ok: true, studentCount, syncedAt: lastSyncTime };
       }
+      const errInfo = await parseSupabaseError(res);
+      lastSyncError = errInfo.error;
+      lastSyncCode = errInfo.code;
+      lastSyncState = "error";
+      console.error("[ACADEMY_CLOUD] Cloud save failed:", errInfo);
+      updateSyncBadges(`⚠️ Sync Failed (${errInfo.code}) — Check Setup`, true);
+      return { ok: false, ...errInfo };
     } catch (e) {
-      // Silently retain localStorage copy if offline
+      lastSyncError = "Network error reaching Supabase Cloud. Saved locally on this device.";
+      lastSyncCode = "NETWORK";
+      lastSyncState = "error";
+      console.warn("[ACADEMY_CLOUD] Offline or network error:", e);
+      updateSyncBadges("⚠️ Offline — Saved Locally Only", true);
+      return { ok: false, code: "NETWORK", error: lastSyncError };
     }
-    return false;
   }
 
-  function saveCloudSnapshot(fullState, immediate) {
-    if (!session || !session.access_token || !session.user) return;
+  function saveCloudSnapshot(fullState, immediate, options) {
+    if (!session || !session.access_token || !session.user) {
+      return Promise.resolve({ ok: false, notSignedIn: true });
+    }
     if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
     if (immediate) {
-      pushSnapshotNow(fullState);
-      return;
+      return pushSnapshotNow(fullState, options);
     }
-    syncDebounceTimer = setTimeout(() => {
-      pushSnapshotNow(fullState);
-    }, 350);
+    return new Promise((resolve) => {
+      syncDebounceTimer = setTimeout(() => {
+        pushSnapshotNow(fullState, options).then(resolve);
+      }, 350);
+    });
   }
 
   async function loadCloudSnapshot() {
     if (!session || !session.access_token || !session.user) return null;
     const doGet = () =>
       fetch(
-        `${SUPABASE_URL}/rest/v1/family_state_snapshots?user_id=eq.${session.user.id}&select=state_json,updated_at`,
-        { headers: getHeaders(true) }
+        `${SUPABASE_URL}/rest/v1/family_state_snapshots?user_id=eq.${encodeURIComponent(session.user.id)}&select=state_json,updated_at&_t=${Date.now()}`,
+        {
+          headers: { ...getHeaders(true), "Cache-Control": "no-cache" },
+          cache: "no-store"
+        }
       );
     try {
       let res = await doGet();
-      if (res.status === 401 && (await refreshAuthSession())) {
-        res = await doGet();
+      if (res.status === 401) {
+        const peek = await parseSupabaseError(res.clone());
+        if (!peek.isPermissionError && (await refreshAuthSession())) {
+          res = await doGet();
+        }
       }
       if (res.ok) {
         const rows = await res.json();
+        lastSyncError = null;
+        lastSyncCode = null;
+        cloudConnected = true;
         if (rows && rows[0] && rows[0].state_json) {
-          cloudConnected = true;
           lastSyncTime = new Date().toLocaleTimeString();
+          lastSyncState = "synced";
+          const count = Object.keys(extractRealStudents(rows[0].state_json.students)).length;
+          updateSyncBadges(`☁️ Cloud Synced · ${count} ${count === 1 ? "Child" : "Children"} (${lastSyncTime})`, false);
           return rows[0].state_json;
         }
+        return null;
       }
+      const errInfo = await parseSupabaseError(res);
+      lastSyncError = errInfo.error;
+      lastSyncCode = errInfo.code;
+      lastSyncState = "error";
+      console.error("[ACADEMY_CLOUD] Cloud load failed:", errInfo);
+      updateSyncBadges(`⚠️ Cloud Load Error (${errInfo.code})`, true);
     } catch (e) {
-      // ignore
+      lastSyncError = "Network error contacting Supabase Cloud.";
+      lastSyncCode = "NETWORK";
+      lastSyncState = "error";
+      console.warn("[ACADEMY_CLOUD] Load network error:", e);
     }
     return null;
+  }
+
+  // Safe two-way sync: ALWAYS pulls from Supabase first, merges non-destructively, then pushes if needed!
+  async function syncBidirectional(fullState) {
+    if (!session || !session.access_token || !session.user) {
+      return { ok: false, notSignedIn: true, error: "Sign in to your Family Account first to sync across computers." };
+    }
+    const snap = await loadCloudSnapshot();
+    if (lastSyncState === "error" && lastSyncError) {
+      return { ok: false, code: lastSyncCode, error: lastSyncError };
+    }
+    let pulled = false;
+    if (snap) {
+      applyCompactSnapshotToState(fullState, snap);
+      pulled = true;
+    }
+    const studentCount = Object.keys(extractRealStudents(fullState && fullState.students)).length;
+    if (studentCount > 0) {
+      const pushRes = await pushSnapshotNow(fullState);
+      if (!pushRes.ok) {
+        return { ok: false, pulled, studentCount, code: pushRes.code, error: pushRes.error };
+      }
+      return { ok: true, pulled, pushed: true, studentCount, syncedAt: pushRes.syncedAt };
+    }
+    lastSyncTime = new Date().toLocaleTimeString();
+    lastSyncState = "synced";
+    updateSyncBadges(`☁️ Cloud Connected · 0 Children (${lastSyncTime})`, false);
+    return { ok: true, pulled, pushed: false, studentCount: 0, syncedAt: lastSyncTime };
   }
 
   async function checkCloudConnection() {
@@ -503,14 +649,19 @@
     getDisplayUsername: () => extractDisplayUsername(session),
     extractDisplayUsername,
     getLastSyncTime: () => lastSyncTime,
+    getLastSyncError: () => lastSyncError,
+    getLastSyncCode: () => lastSyncCode,
+    getLastSyncState: () => lastSyncState,
     isConnected: () => cloudConnected,
     checkCloudConnection,
     verifyInviteCode,
     signUpWithInvite,
     signIn,
     signOut,
+    pushSnapshotNow,
     saveCloudSnapshot,
     loadCloudSnapshot,
+    syncBidirectional,
     applyCompactSnapshotToState
   };
 })();

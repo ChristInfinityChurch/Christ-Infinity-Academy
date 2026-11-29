@@ -84,6 +84,11 @@
     return clean;
   }
 
+  function getCurrentCloudUserId() {
+    const s = window.ACADEMY_CLOUD && window.ACADEMY_CLOUD.getSession ? window.ACADEMY_CLOUD.getSession() : null;
+    return s && s.user && s.user.id ? s.user.id : "";
+  }
+
   function backupPermanentFamilyRoster(st, allowEmptyOverwrite) {
     if (!st) return;
     try {
@@ -92,6 +97,7 @@
         localStorage.setItem(
           PERMANENT_ROSTER_KEY,
           JSON.stringify({
+            ownerUserId: getCurrentCloudUserId(),
             students: realStudents,
             schedules: st.schedules || {},
             assignments: Array.isArray(st.assignments) ? st.assignments : [],
@@ -107,17 +113,22 @@
 
   function recoverPermanentFamilyRoster() {
     try {
+      const currentUid = getCurrentCloudUserId();
       const rawVault = localStorage.getItem(PERMANENT_ROSTER_KEY);
       if (rawVault) {
         const parsedVault = JSON.parse(rawVault);
-        const clean = extractCleanFamilyStudents(parsedVault && parsedVault.students);
-        if (Object.keys(clean).length > 0) {
-          return {
-            students: clean,
-            schedules: parsedVault.schedules || {},
-            assignments: Array.isArray(parsedVault.assignments) ? parsedVault.assignments : [],
-            customVideos: parsedVault.customVideos || {}
-          };
+        const vaultUid = (parsedVault && parsedVault.ownerUserId) || "";
+        // Only recover if vault belongs to this same cloud user (or pre-account local setup)
+        if (!currentUid || !vaultUid || vaultUid === currentUid) {
+          const clean = extractCleanFamilyStudents(parsedVault && parsedVault.students);
+          if (Object.keys(clean).length > 0) {
+            return {
+              students: clean,
+              schedules: parsedVault.schedules || {},
+              assignments: Array.isArray(parsedVault.assignments) ? parsedVault.assignments : [],
+              customVideos: parsedVault.customVideos || {}
+            };
+          }
         }
       }
       // Fallback: recover real children from any prior christ_infinity_academy_state_v* key
@@ -259,10 +270,24 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       backupPermanentFamilyRoster(state, !!allowEmptyRosterOverwrite);
       if (window.ACADEMY_CLOUD && window.ACADEMY_CLOUD.getSession()) {
-        window.ACADEMY_CLOUD.saveCloudSnapshot(state, !!immediate);
+        return window.ACADEMY_CLOUD.saveCloudSnapshot(state, !!immediate, {
+          allowEmptyStudents: !!allowEmptyRosterOverwrite
+        });
       }
     } catch (e) {
       console.warn("Could not persist localStorage state:", e);
+    }
+    return Promise.resolve({ ok: false, notSignedIn: true });
+  }
+
+  function alignActiveCourseToSelectedStudent() {
+    const stu = getActiveStudent();
+    if (!stu || !Array.isArray(stu.enrolledCourseIds) || stu.enrolledCourseIds.length === 0) return;
+    if (!stu.enrolledCourseIds.includes(activeCourseIdForLesson)) {
+      activeCourseIdForLesson = stu.enrolledCourseIds[0];
+    }
+    if (!stu.enrolledCourseIds.includes(activeParentGuideCourseId)) {
+      activeParentGuideCourseId = stu.enrolledCourseIds[0];
     }
   }
 
@@ -2405,6 +2430,11 @@
     const bannerEl = document.getElementById("parentOnboardingBanner");
 
     if (bannerEl) {
+      const cloud = window.ACADEMY_CLOUD;
+      const syncErr = cloud && cloud.getLastSyncError ? cloud.getLastSyncError() : null;
+      const syncTime = cloud && cloud.getLastSyncTime ? cloud.getLastSyncTime() : null;
+      const handle = cloud && cloudSess ? (cloud.getDisplayUsername() || cloudSess.username || "family") : "";
+
       if (cloudSess && isOnlyDemoVanceStudents()) {
         bannerEl.innerHTML = `
           <div class="quiz-q-card" style="background:#FFFDF6; border:2px solid var(--gold-500); margin-bottom:1.15rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
@@ -2420,7 +2450,45 @@
           </div>
         `;
       } else {
-        bannerEl.innerHTML = "";
+        const statusCardBg = !cloudSess ? "#FFFBEB" : syncErr ? "#FEF2F2" : "#F4FAF7";
+        const statusBorder = !cloudSess ? "#F59E0B" : syncErr ? "#DC2626" : "var(--emerald-600)";
+        const statusBadge = !cloudSess
+          ? `<span class="badge badge-gold" id="parentCloudSyncBadge">⚠️ LOCAL ONLY — SIGN IN TO SYNC ACROSS COMPUTERS</span>`
+          : syncErr
+            ? `<span class="badge" id="parentCloudSyncBadge" style="background:#FEE2E2; color:#991B1B; border:1px solid #FCA5A5;">⚠️ CLOUD SYNC ISSUE (${cloud.getLastSyncCode ? cloud.getLastSyncCode() : "ERR"})</span>`
+            : `<span class="badge badge-emerald" id="parentCloudSyncBadge">☁️ CLOUD SYNCED (@${handle}) · ${studentList.length} ${studentList.length === 1 ? "Child" : "Children"}${syncTime ? ` · ${syncTime}` : ""}</span>`;
+        const statusDetail = !cloudSess
+          ? `Children added right now are saved only on <strong>this computer</strong>. Sign in with your Family Account (top right) so your children automatically appear on your kid's computer too.`
+          : syncErr
+            ? `<span style="color:#991B1B; font-weight:600;">${syncErr}</span>`
+            : `Signed in as <strong>${cloudSess.family_name || "@" + handle}</strong>. On your child's computer, sign in with the <strong>same username (@${handle}) &amp; password</strong>, then click <em>Switch to Student</em> so Answer Keys stay locked.`;
+
+        bannerEl.innerHTML = `
+          <div class="quiz-q-card" style="background:${statusCardBg}; border:1.5px solid ${statusBorder}; margin-bottom:1.15rem; padding:0.95rem 1.1rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.65rem;">
+              <div style="flex:1; min-width:250px;">
+                ${statusBadge}
+                <p style="font-size:0.86rem; color:var(--text-secondary); margin:0.35rem 0 0;">${statusDetail}</p>
+              </div>
+              <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
+                ${
+                  cloudSess
+                    ? `<button type="button" class="btn btn-primary btn-sm" id="parentSyncCloudNowBtn">↻ Sync Across Devices Now</button>`
+                    : `<button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('openAuthModalBtn')?.click()">🔒 Sign In / Create Family Account</button>`
+                }
+              </div>
+            </div>
+            <details style="margin-top:0.7rem; border-top:1px solid rgba(10,25,47,0.1); padding-top:0.55rem;">
+              <summary style="cursor:pointer; font-weight:700; font-size:0.86rem; color:var(--navy-900);">💻 Parent Quick-Start: How to Create Profiles &amp; Put Them on Your Child's Computer</summary>
+              <ol style="margin:0.5rem 0 0.15rem 1.25rem; font-size:0.84rem; color:var(--text-secondary); line-height:1.55;">
+                <li><strong>Create 1 Family Account (Parent):</strong> Click <em>Sign In / Enroll</em> (top right) → enter your <strong>Academy Invite Code</strong>, Family Name, a <strong>Username</strong> (no email needed), and a Password.</li>
+                <li><strong>Add Each Child's Profile:</strong> Click <strong>+ Add Child &amp; Choose Courses</strong> above, type your child's name, pick their grade (K–12) and courses, and click <strong>Add Student &amp; Sync to Cloud</strong>.</li>
+                <li><strong>Open on Your Child's Computer:</strong> Visit this exact website on your child's laptop/tablet and sign in with the <strong>same Family Username &amp; Password</strong> (do not create a separate student account, or it will be isolated).</li>
+                <li><strong>Lock to Student Mode on Kid's Computer:</strong> Click your family name (top right) → click <strong>Switch to Student</strong>. Your child immediately sees their courses &amp; daily lessons while Parent Answer Keys stay locked behind PIN <code>2026</code>.</li>
+              </ol>
+            </details>
+          </div>
+        `;
       }
     }
 
@@ -3659,25 +3727,35 @@
     const cloud = window.ACADEMY_CLOUD;
     const cloudSess = cloud ? cloud.getSession() : null;
     const activeHandle = cloudSess ? (cloud?.getDisplayUsername?.() || cloudSess.username || "family") : "";
+    const syncErr = cloud && cloud.getLastSyncError ? cloud.getLastSyncError() : null;
+    const syncCount = getStudentList().length;
 
     openModal(
       "Private Cloud Sign-In (Username & Password Only) & Role Gate",
       `
       <!-- 1. LIVE SUPABASE CLOUD STATUS & SESSION -->
-      <div class="quiz-q-card" style="background:${cloudSess ? "#F4FAF7" : "#F8FAFC"}; border:2px solid ${cloudSess ? "var(--emerald-600)" : "var(--gold-500)"}; margin-bottom:1rem;">
+      <div class="quiz-q-card" style="background:${!cloudSess ? "#F8FAFC" : syncErr ? "#FEF2F2" : "#F4FAF7"}; border:2px solid ${!cloudSess ? "var(--gold-500)" : syncErr ? "#DC2626" : "var(--emerald-600)"}; margin-bottom:1rem;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
           <div>
-            <span class="badge ${cloudSess ? "badge-emerald" : "badge-gold"}" id="cloudSyncStatusBadge">
-              ${cloudSess ? `☁️ CLOUD CONNECTED &amp; SYNCED (@${activeHandle})` : "🔒 ZERO-EMAIL PRIVACY · USERNAME &amp; PASSWORD CLOUD AUTH"}
+            <span class="badge ${!cloudSess ? "badge-gold" : syncErr ? "" : "badge-emerald"}" id="cloudSyncStatusBadge" style="${syncErr ? "background:#FEE2E2; color:#991B1B; border:1px solid #FCA5A5;" : ""}">
+              ${
+                !cloudSess
+                  ? "🔒 ZERO-EMAIL PRIVACY · USERNAME &amp; PASSWORD CLOUD AUTH"
+                  : syncErr
+                    ? `⚠️ SYNC ERROR (${cloud.getLastSyncCode ? cloud.getLastSyncCode() : "ERR"})`
+                    : `☁️ CLOUD CONNECTED (@${activeHandle}) · ${syncCount} ${syncCount === 1 ? "Child" : "Children"}`
+              }
             </span>
             <h4 style="margin:0.35rem 0 0.15rem; color:var(--navy-900);">
               ${cloudSess ? `Signed In: ${cloudSess.family_name || "Academy Family"}` : "Private Family Cloud Accounts (No Email Required)"}
             </h4>
-            <p style="font-size:0.8rem; color:var(--text-secondary); margin:0;">
+            <p style="font-size:0.8rem; color:${syncErr ? "#991B1B" : "var(--text-secondary)"}; margin:0;">
               ${
-                cloudSess
-                  ? "Every Exit Ticket, assignment, attendance day, and grade automatically syncs to your private encrypted family vault."
-                  : "For maximum student &amp; family privacy, we never collect email addresses. Sign in with a username &amp; password, or redeem an Invite Code (e.g., CIA-2026-PILOT1)."
+                !cloudSess
+                  ? "Parents: Redeem your Family Invite Code once to create a username &amp; password, add your children, then use that SAME username &amp; password on your child's computer."
+                  : syncErr
+                    ? syncErr
+                    : "Every child profile, lesson, Exit Ticket, attendance day, and grade syncs to your private encrypted family vault across all computers."
               }
             </p>
           </div>
@@ -3740,7 +3818,8 @@
           : `
       <!-- 3. ACCOUNT ROLE SWITCHER (SHOWN ONLY WHEN SIGNED IN) -->
       <div style="border-top:1px solid var(--border-subtle); padding-top:0.85rem;">
-        <span class="mono-label" style="display:block; margin-bottom:0.55rem; color:var(--text-secondary);">SWITCH ACTIVE VIEW FOR THIS SESSION</span>
+        <span class="mono-label" style="display:block; margin-bottom:0.35rem; color:var(--text-secondary);">SWITCH ACTIVE VIEW FOR THIS COMPUTER</span>
+        <p style="font-size:0.8rem; color:var(--text-secondary); margin:0 0 0.6rem;">💻 <strong>Kid's Computer Tip:</strong> Sign in with your <em>same</em> family username &amp; password on your child's computer, then click <strong>Switch to Student</strong> below. Your parent computer stays in Parent Mode!</p>
         <div class="assignments-stack" style="gap:0.55rem;">
           <div class="quiz-q-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; padding:0.75rem 0.9rem;">
             <div>
@@ -5184,22 +5263,61 @@
       if (e.target.closest("#cloudSignOutBtn") || e.target.closest("#headerQuickSignOutBtn")) {
         if (window.ACADEMY_CLOUD) {
           window.ACADEMY_CLOUD.signOut().then(() => {
+            // Clear active workspace cleanly on Sign Out so another family on this computer starts fresh
+            state = createFreshAcademyState();
+            migrateBundledElementaryCourses(state);
+            activeStudentId = "";
+            activeParentChildId = "";
+            try {
+              localStorage.removeItem(STORAGE_KEY);
+              localStorage.removeItem(PERMANENT_ROSTER_KEY);
+            } catch (err) {
+              // ignore
+            }
             if (state.authConfig) {
               state.authConfig.parentPinVerified = false;
             }
+            syncStudentDropdowns();
             updateAuthHeaderUI();
+            renderParentDashboard();
+            renderStudentDashboard();
             renderLessonStudio();
+            renderScheduleView();
             closeModal();
+            switchView("home");
             showToast("↪ Signed out cleanly.");
           });
         }
         return;
       }
 
-      if (e.target.closest("#cloudSyncNowBtn")) {
+      if (e.target.closest("#cloudSyncNowBtn") || e.target.closest("#parentSyncCloudNowBtn")) {
         if (window.ACADEMY_CLOUD && window.ACADEMY_CLOUD.getSession()) {
-          window.ACADEMY_CLOUD.saveCloudSnapshot(state);
-          showToast("☁️ Synced family gradebook & attendance to Supabase Cloud!");
+          showToast("↻ Syncing with Supabase Cloud...");
+          window.ACADEMY_CLOUD.syncBidirectional(state).then((syncRes) => {
+            if (syncRes && syncRes.ok) {
+              migrateBundledElementaryCourses(state);
+              try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                backupPermanentFamilyRoster(state, false);
+              } catch (err) {
+                // ignore
+              }
+              syncStudentDropdowns();
+              alignActiveCourseToSelectedStudent();
+              updateAuthHeaderUI();
+              try { renderParentDashboard(); } catch (err) {}
+              try { renderStudentDashboard(); } catch (err) {}
+              try { renderLessonStudio(); } catch (err) {}
+              try { renderScheduleView(); } catch (err) {}
+              showToast(`☁️ Cloud Sync confirmed! ${syncRes.studentCount} child ${syncRes.studentCount === 1 ? "profile" : "profiles"} ready on all devices.`);
+            } else {
+              try { renderParentDashboard(); } catch (err) {}
+              showToast(`⚠️ Cloud Sync failed: ${(syncRes && syncRes.error) || "Check Supabase table permissions."}`);
+            }
+          });
+        } else {
+          showToast("🔒 Sign in to your Family Account first to sync across computers.");
         }
         return;
       }
@@ -5293,22 +5411,46 @@
         }
 
         // Save and close the modal IMMEDIATELY so the UI never gets stuck open!
-        saveState(true);
+        const cloudSyncPromise = saveState(true);
         closeModal();
 
         // Safely refresh all views even if one panel is hidden or empty
         try { syncStudentDropdowns(); } catch (err) { console.warn("syncStudentDropdowns:", err); }
+        try { alignActiveCourseToSelectedStudent(); } catch (err) { console.warn("alignActiveCourse:", err); }
         try { renderParentDashboard(); } catch (err) { console.warn("renderParentDashboard:", err); }
         try { renderStudentDashboard(); } catch (err) { console.warn("renderStudentDashboard:", err); }
         try { renderLessonStudio(); } catch (err) { console.warn("renderLessonStudio:", err); }
         try { renderScheduleView(); } catch (err) { console.warn("renderScheduleView:", err); }
         try { updateAuthHeaderUI(); } catch (err) { console.warn("updateAuthHeaderUI:", err); }
 
-        showToast(
-          editId
-            ? `✓ Updated ${nameVal}'s courses (${courseIds.length} enrolled) & synced to cloud!`
-            : `🎉 Added ${nameVal} (${gradeVal === 0 ? "Kindergarten" : `Grade ${gradeVal}`}, ${courseIds.length} courses) & synced to your private vault!`
-        );
+        const isSignedIn = !!(window.ACADEMY_CLOUD && window.ACADEMY_CLOUD.getSession());
+        if (!isSignedIn) {
+          showToast(
+            `Saved ${nameVal} on THIS computer only. Sign in with your Family Account (top right) to sync to your child's computer!`
+          );
+        } else {
+          showToast(
+            editId
+              ? `Saving ${nameVal}'s updated courses to Supabase Cloud...`
+              : `Saving ${nameVal} (${gradeVal === 0 ? "Kindergarten" : `Grade ${gradeVal}`}) to Supabase Cloud...`
+          );
+          if (cloudSyncPromise && typeof cloudSyncPromise.then === "function") {
+            cloudSyncPromise.then((res) => {
+              try { renderParentDashboard(); } catch (err) {}
+              if (res && res.ok) {
+                showToast(
+                  editId
+                    ? `☁️ Confirmed! ${nameVal}'s ${courseIds.length} courses synced to Cloud for all computers.`
+                    : `☁️ Confirmed! ${nameVal} (${gradeVal === 0 ? "Kindergarten" : `Grade ${gradeVal}`}) synced to Cloud — ready on your child's computer!`
+                );
+              } else {
+                showToast(
+                  `⚠️ Saved ${nameVal} locally, but Cloud Sync failed (${(res && res.code) || "ERR"}): ${(res && res.error) || "Check Supabase permissions."}`
+                );
+              }
+            });
+          }
+        }
         return;
       }
 
@@ -5317,7 +5459,7 @@
         const username = document.getElementById("cloudLoginUsername")?.value || "";
         const password = document.getElementById("cloudLoginPassword")?.value || "";
         const errEl = document.getElementById("cloudLoginError");
-        if (errEl) errEl.textContent = "Signing in...";
+        if (errEl) errEl.textContent = "Signing in & syncing your family profiles...";
         if (window.ACADEMY_CLOUD) {
           window.ACADEMY_CLOUD.signIn({ username, password }).then(async (res) => {
             if (!res.ok) {
@@ -5325,17 +5467,20 @@
               return;
             }
             const snap = await window.ACADEMY_CLOUD.loadCloudSnapshot();
+            const cloudErr = window.ACADEMY_CLOUD.getLastSyncError ? window.ACADEMY_CLOUD.getLastSyncError() : null;
             if (snap) {
               window.ACADEMY_CLOUD.applyCompactSnapshotToState(state, snap);
               migrateBundledElementaryCourses(state);
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-              backupPermanentFamilyRoster(state, false);
-            } else {
+              try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                backupPermanentFamilyRoster(state, false);
+              } catch (err) {}
+            } else if (!cloudErr) {
               // Preserve any real non-Vance local children and push them straight to Supabase Cloud!
               const localReal = extractCleanFamilyStudents(state.students);
               if (Object.keys(localReal).length > 0) {
                 state.students = localReal;
-                saveState(true);
+                await saveState(true);
               } else {
                 state.students = {};
                 state.schedules = {};
@@ -5345,20 +5490,33 @@
             state.authConfig.currentRole = res.session.role || "parent";
             state.authConfig.parentPinVerified = res.session.role !== "student";
             syncStudentDropdowns();
+            alignActiveCourseToSelectedStudent();
             updateAuthHeaderUI();
             closeModal();
+
+            const studentCount = getStudentList().length;
             const isParentOrAdmin = (res.session.role || "parent") !== "student";
-            if (isParentOrAdmin && (getStudentList().length === 0 || isOnlyDemoVanceStudents())) {
+            try { renderParentDashboard(); } catch (err) {}
+            try { renderStudentDashboard(); } catch (err) {}
+            try { renderLessonStudio(); } catch (err) {}
+            try { renderScheduleView(); } catch (err) {}
+
+            if (isParentOrAdmin) {
               switchView("parent");
-              if (getStudentList().length === 0) {
+              if (studentCount === 0 && !cloudErr) {
                 openAddStudentModal(null, true);
               }
             } else {
-              renderStudentDashboard();
-              renderLessonStudio();
-              renderParentDashboard();
+              switchView("student");
             }
-            showToast(`☁️ Signed in as ${res.session.family_name || "@" + (res.session.username || username)}!`);
+
+            if (cloudErr) {
+              showToast(`⚠️ Signed in, but Cloud Sync could not load profiles: ${cloudErr}`);
+            } else {
+              showToast(
+                `☁️ Signed in as ${res.session.family_name || "@" + (res.session.username || username)} · ${studentCount} child ${studentCount === 1 ? "profile" : "profiles"} loaded!`
+              );
+            }
           });
         }
         return;
@@ -6056,20 +6214,30 @@
     // Hydrate from Supabase Cloud if a family is already signed in
     if (window.ACADEMY_CLOUD && window.ACADEMY_CLOUD.getSession()) {
       window.ACADEMY_CLOUD.loadCloudSnapshot().then((snap) => {
+        const cloudErr = window.ACADEMY_CLOUD.getLastSyncError ? window.ACADEMY_CLOUD.getLastSyncError() : null;
         if (snap && window.ACADEMY_CLOUD.applyCompactSnapshotToState(state, snap)) {
           migrateBundledElementaryCourses(state);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          backupPermanentFamilyRoster(state, false);
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            backupPermanentFamilyRoster(state, false);
+          } catch (err) {}
           syncStudentDropdowns();
+          alignActiveCourseToSelectedStudent();
           updateAuthHeaderUI();
-          renderStudentDashboard();
-          renderLessonStudio();
-          renderScheduleView();
-          renderParentDashboard();
-          showToast("☁️ Synced latest family progress from Supabase Cloud.");
+          try { renderStudentDashboard(); } catch (err) {}
+          try { renderLessonStudio(); } catch (err) {}
+          try { renderScheduleView(); } catch (err) {}
+          try { renderParentDashboard(); } catch (err) {}
+          const cnt = getStudentList().length;
+          showToast(`☁️ Synced ${cnt} child ${cnt === 1 ? "profile" : "profiles"} from Supabase Cloud.`);
+        } else if (cloudErr) {
+          try { renderParentDashboard(); } catch (err) {}
+          showToast(`⚠️ Cloud Sync Notice: ${cloudErr}`);
         } else if (Object.keys(extractCleanFamilyStudents(state.students)).length > 0) {
           // Local device has real children not yet uploaded — push to Supabase immediately
-          window.ACADEMY_CLOUD.saveCloudSnapshot(state, true);
+          window.ACADEMY_CLOUD.saveCloudSnapshot(state, true).then(() => {
+            try { renderParentDashboard(); } catch (err) {}
+          });
         }
       });
     }
