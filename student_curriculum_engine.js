@@ -1714,7 +1714,7 @@
       "Worked Examples & Step-by-Step Practice",
       "Hands-On Application",
       "Spiral Review & Prep",
-      grade === 0 ? "Weekly Fun Check (10 Questions)" : grade <= 2 ? "Weekly Check (15 Questions)" : "Weekly Unit Test (20 Questions)"
+      grade === -1 ? "Friday Little Griffin Star Check (8 Questions)" : grade === 0 ? "Weekly Fun Check (10 Questions)" : grade <= 2 ? "Weekly Check (15 Questions)" : "Weekly Unit Test (20 Questions)"
     ];
 
     const dayFocusBadges = [
@@ -1726,7 +1726,7 @@
     ];
 
     const buildDaySpecificSection = (dayIndex, topic, gNum, courseTitleStr) => {
-      const gLbl = gNum === 0 ? "Kindergarten" : `Grade ${gNum}`;
+      const gLbl = gNum === -1 ? "Pre-K" : gNum === 0 ? "Kindergarten" : `Grade ${gNum}`;
       if (dayIndex === 0) {
         return {
           stepBadge: dayFocusBadges[0],
@@ -1780,8 +1780,8 @@
     course.lessons.forEach((lesson, idx) => {
       const isWeeklyUnitTest = idx === 4;
       const quizTargetCount = isWeeklyUnitTest
-        ? (grade === 0 ? 10 : grade <= 2 ? 15 : 20)
-        : (grade === 0 ? 5 : grade <= 2 ? 8 : 12);
+        ? (grade === -1 ? 8 : grade === 0 ? 10 : grade <= 2 ? 15 : 20)
+        : (grade === -1 ? 5 : grade === 0 ? 5 : grade <= 2 ? 8 : 12);
 
       // Check for a dedicated deep Grade-Level Curriculum Module first (grade_k_curriculum.js, grade_1_curriculum.js, etc.)!
       const gradeBuilder = window.ACADEMY_GRADE_CURRICULA && window.ACADEMY_GRADE_CURRICULA[grade];

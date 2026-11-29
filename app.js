@@ -375,7 +375,7 @@
         stuSelect.innerHTML = `<option value="">No students enrolled yet</option>`;
       } else {
         stuSelect.innerHTML = list
-          .map((s) => `<option value="${s.id}">${s.name} (Grade ${s.grade} · ${s.track})</option>`)
+          .map((s) => `<option value="${s.id}">${s.name} (${formatGradeLabel(s.grade)} · ${s.track})</option>`)
           .join("");
         stuSelect.value = activeStudentId;
       }
@@ -387,7 +387,7 @@
         schedSelect.innerHTML = `<option value="">No students enrolled yet</option>`;
       } else {
         schedSelect.innerHTML = list
-          .map((s) => `<option value="${s.id}">${s.name} (Grade ${s.grade} Schedule)</option>`)
+          .map((s) => `<option value="${s.id}">${s.name} (${formatGradeLabel(s.grade)} Schedule)</option>`)
           .join("");
         schedSelect.value = activeStudentId;
       }
@@ -396,6 +396,7 @@
 
   function formatGradeLabel(g) {
     const n = Number(g);
+    if (n === -1) return "Pre-K";
     return n === 0 ? "Kindergarten" : `Grade ${n}`;
   }
 
@@ -531,10 +532,10 @@
             <input type="text" id="addStudentNameInput" class="input-control" value="${existing ? existing.name : ""}" placeholder="e.g., Jordan Miller" required />
           </div>
           <div class="form-group">
-            <label>Grade Level (K–12)</label>
+            <label>Grade Level (Pre-K–12)</label>
             <select id="addStudentGradeSelect" class="select-control">
-              ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-                .map((g) => `<option value="${g}" ${Number(defaultGrade) === g ? "selected" : ""}>${g === 0 ? "Kindergarten (K)" : `Grade ${g}`}</option>`)
+              ${[-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                .map((g) => `<option value="${g}" ${Number(defaultGrade) === g ? "selected" : ""}>${g === -1 ? "Pre-K (Ages 3–5)" : g === 0 ? "Kindergarten (K)" : `Grade ${g}`}</option>`)
                 .join("")}
             </select>
           </div>
@@ -567,6 +568,78 @@
     );
   }
   window.openAcademyAddStudentModal = openAddStudentModal;
+
+  function openParentProfileModal() {
+    const cloudSess = window.ACADEMY_CLOUD ? window.ACADEMY_CLOUD.getSession() : null;
+    if (!cloudSess) {
+      openAuthGateModal();
+      showToast("🔒 Sign in with your Family Invite Code first to customize your profile & notifications.");
+      return;
+    }
+    const p = state.parentProfile || {};
+    const handle = (window.ACADEMY_CLOUD && window.ACADEMY_CLOUD.getDisplayUsername && window.ACADEMY_CLOUD.getDisplayUsername()) || cloudSess.username || "family";
+    const curFamily = p.familyName || cloudSess.family_name || "Academy Family";
+    const curPin = p.parentPin || (state.authConfig && state.authConfig.parentPin) || "2026";
+
+    openModal(
+      "👤 My Family Profile & Update Notifications",
+      `
+      <div class="quiz-q-card" style="background:#F4FAF7; border:1.5px solid var(--emerald-600); margin-bottom:0.95rem;">
+        <span class="badge badge-emerald">PRIVATE INVITE-ONLY FAMILY ACCOUNT · @${handle}</span>
+        <p style="font-size:0.83rem; color:var(--text-secondary); margin:0.35rem 0 0;">
+          Your login stays <strong>100% username &amp; password only</strong> (no public email signups or spam). Add your optional contact info below if you'd like to receive Christ Infinity Academy curriculum updates and announcements.
+        </p>
+      </div>
+
+      <form id="parentProfileSettingsForm">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:0.75rem; margin-bottom:0.85rem;">
+          <div class="form-group">
+            <label for="profParentName">Parent / Guardian Full Name</label>
+            <input type="text" id="profParentName" class="input-control" value="${(p.parentName || "").replace(/"/g, "&quot;")}" placeholder="e.g., Sarah Johnson" />
+          </div>
+          <div class="form-group">
+            <label for="profFamilyName">Family / Household Display Name</label>
+            <input type="text" id="profFamilyName" class="input-control" value="${curFamily.replace(/"/g, "&quot;")}" placeholder="e.g., The Johnson Family" required />
+          </div>
+          <div class="form-group">
+            <label for="profContactEmail">Optional Contact Email (For Academy Updates)</label>
+            <input type="email" id="profContactEmail" class="input-control" value="${(p.contactEmail || "").replace(/"/g, "&quot;")}" placeholder="Optional — e.g., parent@example.com" />
+          </div>
+          <div class="form-group">
+            <label for="profContactPhone">Optional Phone / SMS (Optional)</label>
+            <input type="tel" id="profContactPhone" class="input-control" value="${(p.contactPhone || "").replace(/"/g, "&quot;")}" placeholder="Optional — e.g., (555) 123-4567" />
+          </div>
+          <div class="form-group">
+            <label for="profParentPin">Parent Answer-Key Lock PIN (4 digits)</label>
+            <input type="text" id="profParentPin" class="input-control" maxlength="8" value="${curPin.replace(/"/g, "&quot;")}" placeholder="2026" />
+          </div>
+        </div>
+
+        <div class="quiz-q-card" style="background:var(--bg-ivory); margin-bottom:0.95rem;">
+          <span class="mono-label" style="color:var(--navy-900); display:block; margin-bottom:0.45rem;">NOTIFICATION PREFERENCES</span>
+          <label style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.4rem; cursor:pointer; font-size:0.86rem;">
+            <input type="checkbox" id="profNotifyCurriculum" ${p.notifyCurriculum !== false ? "checked" : ""} />
+            <span><strong>Curriculum &amp; New Grade Releases</strong> (Pre-K–12 lessons, electives, PDF tools)</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.4rem; cursor:pointer; font-size:0.86rem;">
+            <input type="checkbox" id="profNotifyAnnouncements" ${p.notifyAnnouncements !== false ? "checked" : ""} />
+            <span><strong>Academy &amp; Co-Op Announcements</strong> (events, milestones, new features)</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; font-size:0.86rem;">
+            <input type="checkbox" id="profNotifyWeekly" ${p.notifyWeekly ? "checked" : ""} />
+            <span><strong>Weekly Homeschool Pacing Reminders</strong></span>
+          </label>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:0.55rem; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('modalCloseBtn')?.click()">Cancel</button>
+          <button type="submit" class="btn btn-emerald btn-sm">✓ Save Profile &amp; Sync to Cloud</button>
+        </div>
+      </form>
+      `
+    );
+  }
+  window.openAcademyParentProfileModal = openParentProfileModal;
 
   function showToast(message) {
     const container = document.getElementById("toastContainer");
@@ -1105,7 +1178,7 @@
 
       let matchesGrade = true;
       if (gradeVal === "elementary") {
-        matchesGrade = Array.isArray(course.gradeLevels) && course.gradeLevels.some((g) => g >= 0 && g <= 5);
+        matchesGrade = Array.isArray(course.gradeLevels) && course.gradeLevels.some((g) => g >= -1 && g <= 5);
       } else if (gradeVal === "middle") {
         matchesGrade = Array.isArray(course.gradeLevels) && course.gradeLevels.some((g) => g >= 6 && g <= 8);
       } else if (gradeVal === "high") {
@@ -2534,7 +2607,7 @@
           return `
         <div class="child-selector-card ${isSelected ? "active" : ""}" data-select-parent-child="${child.id}">
           <div>
-            <span class="mono-label">${Number(child.grade) === 0 ? "KINDERGARTEN" : `GRADE ${child.grade}`} · ${(child.track || "Standard").toUpperCase()}</span>
+            <span class="mono-label">${Number(child.grade) === -1 ? "PRE-K" : Number(child.grade) === 0 ? "KINDERGARTEN" : `GRADE ${child.grade}`} · ${(child.track || "Standard").toUpperCase()}</span>
             <h3>${child.name}</h3>
             <p style="font-size:0.84rem; color:var(--text-secondary);">Enrolled in ${cList.length} Courses (${cList.length * 5} Weekly Modules) · Clock Hours: ${child.loggedClockHours || 0}/${child.requiredClockHours || 900} hrs</p>
             <div style="display:flex; gap:0.4rem; margin-top:0.55rem; flex-wrap:wrap;">
@@ -3761,7 +3834,8 @@
           </div>
           ${
             cloudSess
-              ? `<div style="display:flex; gap:0.45rem;">
+              ? `<div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                   <button type="button" class="btn btn-outline btn-sm" onclick="window.openAcademyParentProfileModal && window.openAcademyParentProfileModal()">👤 My Profile &amp; Updates</button>
                    <button type="button" class="btn btn-primary btn-sm" id="cloudSyncNowBtn">↻ Sync Cloud Now</button>
                    <button type="button" class="btn btn-outline btn-sm" id="cloudSignOutBtn" style="border-color:#DC2626; color:#B91C1C; font-weight:600;">↪ Sign Out</button>
                  </div>`
@@ -5335,6 +5409,59 @@
     });
 
     document.addEventListener("submit", (e) => {
+      if (e.target && e.target.id === "parentProfileSettingsForm") {
+        e.preventDefault();
+        const parentName = (document.getElementById("profParentName")?.value || "").trim();
+        const familyName = (document.getElementById("profFamilyName")?.value || "").trim() || "Academy Family";
+        const contactEmail = (document.getElementById("profContactEmail")?.value || "").trim();
+        const contactPhone = (document.getElementById("profContactPhone")?.value || "").trim();
+        const parentPin = (document.getElementById("profParentPin")?.value || "2026").trim() || "2026";
+        const notifyCurriculum = !!document.getElementById("profNotifyCurriculum")?.checked;
+        const notifyAnnouncements = !!document.getElementById("profNotifyAnnouncements")?.checked;
+        const notifyWeekly = !!document.getElementById("profNotifyWeekly")?.checked;
+
+        state.parentProfile = {
+          parentName,
+          familyName,
+          contactEmail,
+          contactPhone,
+          parentPin,
+          notifyCurriculum,
+          notifyAnnouncements,
+          notifyWeekly,
+          updatedAt: new Date().toISOString()
+        };
+        if (state.authConfig) {
+          state.authConfig.parentPin = parentPin;
+        }
+        const sess = window.ACADEMY_CLOUD && window.ACADEMY_CLOUD.getSession ? window.ACADEMY_CLOUD.getSession() : null;
+        if (sess) {
+          sess.family_name = familyName;
+          sess.parent_pin = parentPin;
+          try {
+            localStorage.setItem("cia_supabase_cloud_session_v1", JSON.stringify(sess));
+          } catch (err) {}
+        }
+
+        const pSync = saveState(true, getStudentList().length === 0);
+        closeModal();
+        try { updateAuthHeaderUI(); } catch (err) {}
+        try { renderParentDashboard(); } catch (err) {}
+
+        if (pSync && typeof pSync.then === "function") {
+          pSync.then((res) => {
+            if (res && res.ok) {
+              showToast(`☁️ Saved profile for ${parentName || familyName} & synced update preferences to Cloud!`);
+            } else {
+              showToast(`✓ Saved profile locally for ${parentName || familyName}.`);
+            }
+          });
+        } else {
+          showToast(`✓ Saved profile for ${parentName || familyName}!`);
+        }
+        return;
+      }
+
       if (e.target && e.target.id === "addEditStudentForm") {
         e.preventDefault();
         const editId = e.target.getAttribute("data-edit-student-id") || "";
@@ -5395,7 +5522,7 @@
                 {
                   instructor: "Christ Infinity Academy Admissions",
                   date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
-                  note: `Welcome, ${nameVal}! Enrolled in ${courseIds.length} ${gradeVal === 0 ? "Kindergarten" : `Grade ${gradeVal}`} courses on the ${trackVal} track.`
+                  note: `Welcome, ${nameVal}! Enrolled in ${courseIds.length} ${formatGradeLabel(gradeVal)} courses on the ${trackVal} track.`
                 }
               ]
         };
@@ -5441,7 +5568,7 @@
                 showToast(
                   editId
                     ? `☁️ Confirmed! ${nameVal}'s ${courseIds.length} courses synced to Cloud for all computers.`
-                    : `☁️ Confirmed! ${nameVal} (${gradeVal === 0 ? "Kindergarten" : `Grade ${gradeVal}`}) synced to Cloud — ready on your child's computer!`
+                    : `☁️ Confirmed! ${nameVal} (${formatGradeLabel(gradeVal)}) synced to Cloud — ready on your child's computer!`
                 );
               } else {
                 showToast(
@@ -6210,6 +6337,53 @@
     renderScheduleView();
     renderParentDashboard();
     renderTeacherDashboard();
+
+    // Register lightweight PWA Service Worker & 1-click "Install App" button (zero App Store needed!)
+    let deferredInstallPrompt = null;
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+    window.addEventListener("beforeinstallprompt", (ev) => {
+      ev.preventDefault();
+      deferredInstallPrompt = ev;
+      const btn = document.getElementById("installPwaAppBtn");
+      if (btn) btn.textContent = "📲 Install App Now";
+    });
+    document.getElementById("installPwaAppBtn")?.addEventListener("click", async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice && choice.outcome === "accepted") {
+          showToast("🎉 Installing Christ Infinity Academy right onto your device!");
+        }
+        return;
+      }
+      openModal(
+        "📲 Install Christ Infinity Academy as an App (No App Store Needed!)",
+        `
+        <div class="quiz-q-card" style="background:linear-gradient(135deg,#0A192F,#162E52); color:#FFFFFF; border:2px solid var(--gold-500); margin-bottom:0.9rem;">
+          <span class="badge badge-gold">PROGRESSIVE WEB APP (PWA) · ZERO APP STORE FEES</span>
+          <h3 style="color:#FFFFFF; margin:0.3rem 0 0.2rem;">Works Like a Native App on Windows, Mac, Chromebook, iPad, iPhone &amp; Android!</h3>
+          <p style="font-size:0.84rem; color:#E2E8F0; margin:0;">Put the Christ Infinity Griffins icon right on your desktop or home screen—it opens full-screen without browser bars and updates automatically every time new lessons are added.</p>
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:0.75rem;">
+          <div class="quiz-q-card" style="background:var(--bg-ivory); margin:0;">
+            <strong style="color:var(--navy-900);">💻 Windows / Mac / Chromebook (Chrome or Edge)</strong>
+            <p style="font-size:0.82rem; color:var(--text-secondary); margin:0.35rem 0 0;">Click the little <strong>Install (⊕ / computer icon)</strong> on the right side of your browser's address bar → click <strong>Install</strong>.</p>
+          </div>
+          <div class="quiz-q-card" style="background:var(--bg-ivory); margin:0;">
+            <strong style="color:var(--navy-900);">📱 iPhone / iPad (Safari)</strong>
+            <p style="font-size:0.82rem; color:var(--text-secondary); margin:0.35rem 0 0;">Tap the <strong>Share button (⬆)</strong> at the bottom of Safari → scroll down and tap <strong>Add to Home Screen</strong> → tap <strong>Add</strong>.</p>
+          </div>
+          <div class="quiz-q-card" style="background:var(--bg-ivory); margin:0;">
+            <strong style="color:var(--navy-900);">🤖 Android Phone / Tablet (Chrome)</strong>
+            <p style="font-size:0.82rem; color:var(--text-secondary); margin:0.35rem 0 0;">Tap the <strong>⋮ menu</strong> (top right) → tap <strong>Add to Home Screen</strong> or <strong>Install App</strong>.</p>
+          </div>
+        </div>
+        `
+      );
+    });
 
     // Hydrate from Supabase Cloud if a family is already signed in
     if (window.ACADEMY_CLOUD && window.ACADEMY_CLOUD.getSession()) {

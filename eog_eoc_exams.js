@@ -13,8 +13,12 @@
     return { ...qObj, options: newOpts, correct: Math.max(0, newOpts.indexOf(correctText)) };
   }
 
-  // EVERY SINGLE GRADE (K, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12) HAS ITS OWN DEDICATED EOG / EOC TESTS!
+  // EVERY SINGLE GRADE (Pre-K, K, 1..12) HAS ITS OWN DEDICATED BENCHMARK / EOG / EOC TESTS!
   const EXAM_CATALOG = [
+    // ==================== PRE-K (AGES 3–5, GRADE -1) ====================
+    { id: "eog-gpk-read", grade: -1, subject: "read", qCount: 12, label: "Pre-K Kindergarten Readiness: ABCs & Rhyming Checkup", type: "Pre-K Readiness", timeMins: 20, domains: ["Alphabet Letters A–Z", "Beginning Sounds & Rhymes", "Storytime Listening"] },
+    { id: "eog-gpk-math", grade: -1, subject: "math", qCount: 12, label: "Pre-K Kindergarten Readiness: Counting 1–10 & Shapes Checkup", type: "Pre-K Readiness", timeMins: 20, domains: ["Counting 1–10", "Colors & Sorting", "Shapes & AB Patterns"] },
+
     // ==================== KINDERGARTEN (GRADE K) ====================
     { id: "eog-g0-read", grade: 0, subject: "read", qCount: 20, label: "Kindergarten EOG Reading & Phonics Final", type: "Kindergarten EOG", timeMins: 40, domains: ["Letter Sounds & Phonics", "Sight Words & Rhyming", "Story Comprehension"] },
     { id: "eog-g0-math", grade: 0, subject: "math", qCount: 20, label: "Kindergarten EOG Mathematics Final", type: "Kindergarten EOG", timeMins: 40, domains: ["Counting & Number Sense", "Making 10 & Simple Addition", "Shapes & Comparing"] },
@@ -535,13 +539,16 @@
     const isAll = activeFilter === "all";
     const activeExams = isAll ? EXAM_CATALOG : EXAM_CATALOG.filter((ex) => ex.grade === Number(activeFilter));
     const filterGradeLabel = isAll
-      ? "ALL GRADES K–12 (42 INDIVIDUAL FINAL EXAMS)"
-      : Number(activeFilter) === 0
-        ? "KINDERGARTEN EOG FINAL EXAMS"
-        : `GRADE ${activeFilter} ${Number(activeFilter) >= 9 ? "EOC" : "EOG"} FINAL EXAMS`;
+      ? "ALL GRADES PRE-K–12 (44 INDIVIDUAL BENCHMARK & FINAL EXAMS)"
+      : Number(activeFilter) === -1
+        ? "PRE-K KINDERGARTEN READINESS CHECKUPS"
+        : Number(activeFilter) === 0
+          ? "KINDERGARTEN EOG FINAL EXAMS"
+          : `GRADE ${activeFilter} ${Number(activeFilter) >= 9 ? "EOC" : "EOG"} FINAL EXAMS`;
 
     const gradePills = [
-      { val: "all", lbl: "All K–12 (42)" },
+      { val: "all", lbl: "All Pre-K–12 (44)" },
+      { val: -1, lbl: "Pre-K" },
       { val: 0, lbl: "K" },
       { val: 1, lbl: "1st" },
       { val: 2, lbl: "2nd" },

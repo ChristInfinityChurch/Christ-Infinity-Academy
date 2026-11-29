@@ -357,6 +357,7 @@
       assignments: fullState.assignments,
       schedules: fullState.schedules,
       customVideos: fullState.customVideos || {},
+      parentProfile: fullState.parentProfile || null,
       authConfig: fullState.authConfig,
       courseProgressMap,
       syncedAt: new Date().toISOString()
@@ -390,6 +391,16 @@
 
     if (snap.customVideos && typeof snap.customVideos === "object") {
       fullState.customVideos = { ...(fullState.customVideos || {}), ...snap.customVideos };
+    }
+    if (snap.parentProfile && typeof snap.parentProfile === "object") {
+      fullState.parentProfile = { ...(fullState.parentProfile || {}), ...snap.parentProfile };
+      if (snap.parentProfile.parentPin && fullState.authConfig) {
+        fullState.authConfig.parentPin = snap.parentProfile.parentPin;
+      }
+      if (snap.parentProfile.familyName && session) {
+        session.family_name = snap.parentProfile.familyName;
+        saveStoredSession(session);
+      }
     }
 
     const hasAnyStudents = Object.keys(fullState.students || {}).length > 0;

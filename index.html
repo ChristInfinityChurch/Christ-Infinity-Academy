@@ -3,7 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Christ Infinity Academy — Flagship Classical &amp; Modern Homeschool Platform (Grades K–12)</title>
+  <meta name="theme-color" content="#0A192F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="CIA Griffins" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="griffin_mascot.jpg" />
+  <title>Christ Infinity Academy — Flagship Classical &amp; Modern Homeschool Platform (Pre-K–12)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -33,13 +38,16 @@
         </div>
         <div class="brand-text">
           <span class="brand-title">Christ Infinity Academy</span>
-          <span class="brand-subtitle">HOME OF THE GRIFFINS · GRADES K–12</span>
+          <span class="brand-subtitle">HOME OF THE GRIFFINS · PRE-K–12</span>
         </div>
       </a>
 
       <div class="header-actions">
         <button class="btn btn-secondary btn-sm" id="openAuthModalBtn" title="Sign In, Verify Invite Code, or Switch Role Access">
           🔒 Sign In / Enroll
+        </button>
+        <button class="btn btn-outline btn-sm" id="installPwaAppBtn" title="Install Christ Infinity Academy right onto your computer, phone, or tablet—no app store needed!">
+          📲 Install App
         </button>
         <button class="btn btn-outline btn-sm" id="headerQuickSignOutBtn" style="display:none; border-color:#DC2626; color:#B91C1C; font-weight:600;" title="Sign out of your account">
           ↪ Sign Out
@@ -405,8 +413,9 @@
           <div class="filter-group">
             <label for="gradeFilter" class="filter-label">Grade Band:</label>
             <select id="gradeFilter" class="select-control">
-              <option value="all">All Grades (K–12)</option>
-              <option value="elementary">All Elementary (Grades K–5)</option>
+              <option value="all">All Grades (Pre-K–12)</option>
+              <option value="elementary">All Early &amp; Elementary (Pre-K–5)</option>
+              <option value="-1">Pre-K (Ages 3–5)</option>
               <option value="0">Kindergarten (K)</option>
               <option value="1">Grade 1</option>
               <option value="2">Grade 2</option>
@@ -1153,6 +1162,7 @@
           </div>
           <div class="parent-actions-top">
             <button type="button" class="btn btn-emerald btn-sm" id="openAddStudentModalBtn" onclick="window.openAcademyAddStudentModal && window.openAcademyAddStudentModal()">+ Add Child &amp; Choose Courses</button>
+            <button type="button" class="btn btn-outline btn-sm" id="openParentProfileBtn" onclick="window.openAcademyParentProfileModal && window.openAcademyParentProfileModal()">👤 My Profile &amp; Updates</button>
             <button type="button" class="btn btn-primary btn-sm" onclick="window.openCurriculumPdfCenter && window.openCurriculumPdfCenter()">📄 Branded 36-Week Curriculum PDF (180 Days)</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="window.openEogEocExamCenter && window.openEogEocExamCenter()">🏛️ EOG / EOC Final Exams</button>
             <button class="btn btn-outline btn-sm" id="approvePacingBtn">✓ Approve Weekly Pacing Log</button>
@@ -1428,22 +1438,23 @@
   <script src="data.js?v=20261125h"></script>
   <script src="curriculum_7_12.js?v=20261125h"></script>
   <script src="career_electives.js?v=20261125m"></script>
-  <script src="k12_expansion.js?v=20261129a"></script>
+  <script src="k12_expansion.js?v=20261129c"></script>
   <script src="k5_library_books.js?v=20261125h"></script>
   <script src="library_book_expander.js?v=20261125m"></script>
+  <script src="grade_pk_curriculum.js?v=20261129c"></script>
   <script src="grade_k_curriculum.js?v=20261125m"></script>
   <script src="grade_1_curriculum.js?v=20261125m"></script>
   <script src="grade_2_curriculum.js?v=20261125m"></script>
   <script src="grade_4_curriculum.js?v=20261129a"></script>
-  <script src="student_curriculum_engine.js?v=20261125m"></script>
-  <script src="eog_eoc_exams.js?v=20261125i"></script>
-  <script src="curriculum_pdf_generator.js?v=20261129a"></script>
+  <script src="student_curriculum_engine.js?v=20261129c"></script>
+  <script src="eog_eoc_exams.js?v=20261129c"></script>
+  <script src="curriculum_pdf_generator.js?v=20261129c"></script>
   <script src="bible_offline_80books.js"></script>
   <script src="bible_offline_bbe.js"></script>
   <script src="bible_full_chapters.js"></script>
   <script src="visuals.js?v=20261125h"></script>
   <script src="k5_visuals_and_layout.js?v=20261125l"></script>
-  <script src="cloud_sync.js?v=20261129b"></script>
-  <script src="app.js?v=20261129b"></script>
+  <script src="cloud_sync.js?v=20261129c"></script>
+  <script src="app.js?v=20261129c"></script>
 </body>
 </html>

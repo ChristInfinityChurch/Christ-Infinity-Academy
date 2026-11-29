@@ -1,0 +1,19 @@
+{
+  "name": "Christ Infinity Academy — K–12 & Pre-K Homeschool",
+  "short_name": "CIA Griffins",
+  "description": "Private Christian Pre-K through Grade 12 Homeschool Academy with 36-week daily lessons, Digital Library, Bible Hub, Branded Standards PDFs, and Cloud Sync.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0A192F",
+  "theme_color": "#0A192F",
+  "icons": [
+    {
+      "src": "griffin_mascot.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
