@@ -124,6 +124,14 @@
         error: "Supabase table permissions (42501) are locked. Run the GRANT SQL block in Supabase SQL Editor once to enable cross-computer sync."
       };
     }
+    if (code === "PGRST303" || /jwt expired/i.test(msg)) {
+      return {
+        status: res.status,
+        code: "JWT_EXPIRED",
+        isPermissionError: false,
+        error: "Your login session timed out for security. Click Sign Out and Sign In once to refresh Cloud Sync."
+      };
+    }
     return {
       status: res.status,
       code,
@@ -472,11 +480,37 @@
     return false;
   }
 
+  function isTokenExpiredOrStale(token) {
+    if (!token) return true;
+    try {
+      const parts = String(token).split(".");
+      if (parts.length < 2) return false;
+      const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      const payload = JSON.parse(atob(b64));
+      if (payload && typeof payload.exp === "number") {
+        // Proactively refresh if expired or expiring within the next 120 seconds
+        return Date.now() / 1000 >= payload.exp - 120;
+      }
+    } catch (e) {
+      // ignore decode error
+    }
+    return false;
+  }
+
+  async function ensureFreshAccessToken() {
+    if (!session || !session.access_token) return false;
+    if (isTokenExpiredOrStale(session.access_token)) {
+      return await refreshAuthSession();
+    }
+    return true;
+  }
+
   let syncDebounceTimer = null;
   async function pushSnapshotNow(fullState, options) {
     if (!session || !session.access_token || !session.user) {
       return { ok: false, notSignedIn: true, error: "Not signed into a Cloud Family Account." };
     }
+    await ensureFreshAccessToken();
     const opts = options || {};
     const compact = buildCompactFamilySnapshot(fullState);
     const cleanStudents = extractRealStudents(compact && compact.students);
@@ -567,9 +601,10 @@
 
   async function loadCloudSnapshot() {
     if (!session || !session.access_token || !session.user) return null;
+    await ensureFreshAccessToken();
     const doGet = () =>
       fetch(
-        `${SUPABASE_URL}/rest/v1/family_state_snapshots?user_id=eq.${encodeURIComponent(session.user.id)}&select=state_json,updated_at&_t=${Date.now()}`,
+        `${SUPABASE_URL}/rest/v1/family_state_snapshots?user_id=eq.${encodeURIComponent(session.user.id)}&select=state_json,updated_at`,
         {
           headers: { ...getHeaders(true), "Cache-Control": "no-cache" },
           cache: "no-store"
