@@ -40,7 +40,7 @@
 
 html {
   scroll-behavior: smooth;
-  font-size: 18px;
+  font-size: 19.5px;
 }
 
 body {
@@ -2726,4 +2726,173 @@ body.mode-k5-explorers .quiz-option-label span {
 
 body.mode-k5-explorers .btn {
   border-radius: 10px;
+}
+
+
+/* ============================================================================
+   PRESTIGE EXECUTIVE LUXURY LAYER ("MERCEDES-GRADE" NAVY, GOLD, IVORY & EMERALD)
+   Preserves exact Christ Infinity Academy brand palette with architectural depth,
+   brushed-gold micro-trim, frosted glass surfaces, and refined editorial polish.
+   ============================================================================ */
+body {
+  background-image:
+    radial-gradient(ellipse 90% 45% at 50% 0%, rgba(197, 155, 39, 0.06), transparent 65%),
+    linear-gradient(180deg, #FAF8F5 0%, #F5F1E9 100%);
+}
+
+.institutional-bar {
+  background: linear-gradient(90deg, #060E1C 0%, #0C1A30 50%, #060E1C 100%);
+  border-bottom: 1px solid rgba(217, 177, 74, 0.36);
+  letter-spacing: 0.02em;
+}
+
+.site-header {
+  background: rgba(252, 250, 247, 0.86);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-bottom: 1px solid rgba(197, 155, 39, 0.24);
+  box-shadow: 0 8px 30px -12px rgba(9, 19, 36, 0.12);
+}
+
+.header-nav-bar {
+  background: rgba(255, 255, 255, 0.72);
+  border-top: 1px solid rgba(15, 30, 54, 0.06);
+}
+
+.brand-title {
+  font-size: 1.5rem;
+  letter-spacing: -0.015em;
+  color: #091324;
+}
+
+.brand-subtitle {
+  letter-spacing: 0.14em;
+}
+
+.nav-link {
+  border-radius: 999px;
+  padding: 0.44rem 0.88rem;
+  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-link.active {
+  background: linear-gradient(135deg, #0A192F 0%, #162E52 100%);
+  color: #F7E7B4;
+  box-shadow: 0 4px 12px rgba(9, 19, 36, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.btn {
+  border-radius: 10px;
+  letter-spacing: 0.01em;
+  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-primary {
+  background: linear-gradient(145deg, #13284A 0%, #091324 100%);
+  border: 1px solid rgba(217, 177, 74, 0.32);
+  box-shadow: 0 6px 18px -4px rgba(9, 19, 36, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.btn-primary:hover {
+  background: linear-gradient(145deg, #1A3560 0%, #0E1F3A 100%);
+  border-color: rgba(217, 177, 74, 0.6);
+  transform: translateY(-1.5px);
+  box-shadow: 0 10px 24px -6px rgba(9, 19, 36, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.btn-secondary {
+  background: linear-gradient(135deg, #DDB755 0%, #B88B1C 100%);
+  color: #081222;
+  border: 1px solid rgba(168, 128, 22, 0.55);
+  box-shadow: 0 6px 16px -4px rgba(168, 128, 22, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.btn-secondary:hover {
+  background: linear-gradient(135deg, #E6C468 0%, #C59B27 100%);
+  transform: translateY(-1.5px);
+  box-shadow: 0 10px 22px -6px rgba(168, 128, 22, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.btn-emerald {
+  background: linear-gradient(145deg, #1E745C 0%, #124C3C 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 6px 16px -4px rgba(18, 76, 60, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.btn-emerald:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 10px 22px -6px rgba(18, 76, 60, 0.46);
+}
+
+.btn-outline {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(15, 30, 54, 0.18);
+  box-shadow: 0 2px 6px rgba(15, 30, 54, 0.04);
+}
+
+.btn-outline:hover {
+  background: #FFFFFF;
+  border-color: rgba(197, 155, 39, 0.65);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px -4px rgba(15, 30, 54, 0.1);
+}
+
+.page-banner {
+  background:
+    radial-gradient(circle at 86% 14%, rgba(217, 177, 74, 0.2), transparent 46%),
+    radial-gradient(circle at 12% 90%, rgba(31, 110, 88, 0.18), transparent 42%),
+    linear-gradient(135deg, #07101F 0%, #0F1E36 52%, #162E52 100%);
+  border-bottom: 2px solid rgba(217, 177, 74, 0.48);
+  box-shadow: 0 12px 32px -12px rgba(7, 16, 31, 0.45);
+}
+
+.card-panel,
+.course-card,
+.role-feature-card,
+.pathway-overview-card,
+.quarter-card,
+.child-selector-card,
+.mini-portal-card {
+  border-radius: 16px;
+  border: 1px solid rgba(197, 155, 39, 0.22);
+  box-shadow:
+    0 1px 2px rgba(9, 19, 36, 0.04),
+    0 12px 32px -12px rgba(9, 19, 36, 0.1);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+}
+
+.course-card:hover,
+.role-feature-card:hover,
+.child-selector-card:hover,
+.mini-portal-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(197, 155, 39, 0.55);
+  box-shadow:
+    0 4px 10px rgba(9, 19, 36, 0.06),
+    0 22px 44px -16px rgba(9, 19, 36, 0.18);
+}
+
+.badge {
+  letter-spacing: 0.07em;
+  border-radius: 999px;
+  padding: 0.26rem 0.68rem;
+}
+
+.badge-gold {
+  background: linear-gradient(135deg, #FDF6E0 0%, #F5E6B8 100%);
+  border: 1px solid rgba(197, 155, 39, 0.45);
+  color: #6B4E07;
+}
+
+.app-modal-card {
+  border-radius: 20px;
+  border: 1.5px solid rgba(197, 155, 39, 0.35);
+  box-shadow: 0 32px 72px -16px rgba(7, 16, 31, 0.45);
+}
+
+.site-footer {
+  background:
+    radial-gradient(circle at 80% 0%, rgba(197, 155, 39, 0.12), transparent 50%),
+    linear-gradient(180deg, #091324 0%, #050B16 100%);
+  border-top: 2px solid rgba(217, 177, 74, 0.45);
 }
