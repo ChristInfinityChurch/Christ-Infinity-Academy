@@ -1,6 +1,23 @@
 // Christ Infinity Academy — Flagship Interactive Platform Controller (Grades 6–12)
 
 (function () {
+  // Capture Chrome/Edge/Android PWA install prompt IMMEDIATELY before DOMContentLoaded so it is never missed!
+  let deferredInstallPrompt = null;
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+  window.addEventListener("beforeinstallprompt", (ev) => {
+    ev.preventDefault();
+    deferredInstallPrompt = ev;
+    const btn = document.getElementById("installPwaAppBtn");
+    if (btn) btn.textContent = "📲 Install App Now";
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    const btn = document.getElementById("installPwaAppBtn");
+    if (btn) btn.textContent = "✓ App Installed";
+  });
+
   const STORAGE_KEY = "christ_infinity_academy_state_v16";
   // Permanent unversioned backup vault so family children are NEVER wiped across website updates
   const PERMANENT_ROSTER_KEY = "cia_permanent_family_roster_v1";
@@ -6406,18 +6423,9 @@
     try { renderParentDashboard(); } catch (err) { console.warn("renderParentDashboard:", err); }
     try { renderTeacherDashboard(); } catch (err) { console.warn("renderTeacherDashboard:", err); }
 
-    // Register lightweight PWA Service Worker & 1-click "Install App" button (zero App Store needed!)
-    let deferredInstallPrompt = null;
-    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
-    }
-    window.addEventListener("beforeinstallprompt", (ev) => {
-      ev.preventDefault();
-      deferredInstallPrompt = ev;
-      const btn = document.getElementById("installPwaAppBtn");
-      if (btn) btn.textContent = "📲 Install App Now";
-    });
-    document.getElementById("installPwaAppBtn")?.addEventListener("click", async () => {
+    // Wire 1-click "Install App" button via delegated click so it ALWAYS responds on every device!
+    document.addEventListener("click", async (ev) => {
+      if (!ev.target || !ev.target.closest("#installPwaAppBtn")) return;
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
         const choice = await deferredInstallPrompt.userChoice;
@@ -6425,6 +6433,11 @@
         if (choice && choice.outcome === "accepted") {
           showToast("🎉 Installing Christ Infinity Academy right onto your device!");
         }
+        return;
+      }
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+      if (isStandalone) {
+        showToast("✓ Christ Infinity Academy is already installed and running as an app on this device!");
         return;
       }
       openModal(
