@@ -346,6 +346,8 @@
     return null;
   }
   window.getAcademyActiveStudent = getActiveStudent;
+  window.getAcademyStudentList = getStudentList;
+  window.getAcademyCoursesList = () => (state && Array.isArray(state.courses) ? state.courses : []);
   window.recordAcademyEogResult = function (examLabel, correct, total, pct, levelLabel) {
     const stu = getActiveStudent();
     if (!stu) return;
@@ -1149,88 +1151,108 @@
     showToast("Downloaded Official State & Private Accreditation Audit Packet.");
   }
 
-  // ==================== PLACEMENT & DIAGNOSTIC ADVISOR MODAL ====================
-  function openPlacementDiagnosticModal() {
-    openModal(
-      "Scholar Placement & Grade Pathway Diagnostic (Grades 6–12)",
-      `
-      <form id="placementAdvisorForm" class="form-grid">
-        <div class="form-group full-width">
-          <p style="font-size:0.86rem; color:var(--text-secondary);">
-            Answer the 3 readiness questions below to configure a State &amp; Private Institution-compliant Grade Pathway.
-          </p>
-        </div>
-        <div class="form-group">
-          <label>Scholar's Entering Grade Level</label>
-          <select name="enteringGrade" class="select-control">
-            <option value="6" selected>Entering Grade 6 (Ages 11–12)</option>
-            <option value="7">Entering Grade 7 (Ages 12–13)</option>
-            <option value="8">Entering Grade 8 (Ages 13–14)</option>
-            <option value="9">Entering Grade 9 · Freshman (Ages 14–15)</option>
-            <option value="10">Entering Grade 10 · Sophomore (Ages 15–16)</option>
-            <option value="11">Entering Grade 11 · Junior (Ages 16–17)</option>
-            <option value="12">Entering Grade 12 · Senior (Ages 17–18)</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Assign to Scholar Profile</label>
-          <select name="targetStudent" class="select-control">
-            <option value="micah">Micah Vance (Grade 6 Profile)</option>
-            <option value="hannah">Hannah Vance (Grade 7 Profile)</option>
-            <option value="lucas">Lucas Vance (Grade 10 Profile)</option>
-          </select>
-        </div>
-        <div class="form-group full-width">
-          <label>Mathematics Readiness Level</label>
-          <select name="mathLevel" class="select-control">
-            <option value="standard">On-Grade Mastery (Whole numbers, fractions, decimals → Grade Pathway Math)</option>
-            <option value="accelerated">Accelerated (+1 Grade Ahead in Math — e.g., 6th Grader taking 7th Pre-Algebra)</option>
-          </select>
-        </div>
-        <div class="form-group full-width">
-          <label>State Regulation &amp; Transfer Tier</label>
-          <select name="stateTier" class="select-control">
-            <option value="high">High-Regulation / Full Portfolio &amp; Private Transfer Audit (900–1,080+ Hrs + PE/Health)</option>
-            <option value="moderate">Moderate-Regulation State (180-Day Attendance + Annual Standardized Benchmark)</option>
-            <option value="low">Standard Carnegie Transcript &amp; College-Prep Track</option>
-          </select>
-        </div>
-        <div class="form-actions full-width">
-          <button type="submit" class="btn btn-primary btn-full">Generate Certified Pathway &amp; Enroll Scholar</button>
-        </div>
-      </form>
-    `
-    );
+  // ==================== PLACEMENT & DIAGNOSTIC ADVISOR MODAL (PRE-K–12 INTERACTIVE) ====================
+  window.applyAcademyPlacementResult = function ({ targetStudentId, newChildName, finalGrade, finalTrack, accelMathCourseId, report }) {
+    const g = Number(finalGrade);
+    let courseIds = getRecommendedCourseIdsForGrade(g);
+    if (accelMathCourseId) {
+      courseIds = courseIds.map((cid) => (cid.startsWith("math-") ? accelMathCourseId : cid));
+      if (!courseIds.includes(accelMathCourseId)) courseIds.push(accelMathCourseId);
+    }
 
-    document.getElementById("placementAdvisorForm")?.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const gradeStr = fd.get("enteringGrade");
-      const targetStuId = fd.get("targetStudent");
-      const mathMode = fd.get("mathLevel");
-
-      const pathway = state.gradePathways[gradeStr] || state.gradePathways["6"];
-      const stu = state.students[targetStuId];
-      if (stu && pathway) {
-        let courseList = [...pathway.courseIds];
-        if (mathMode === "accelerated" && gradeStr === "6") {
-          courseList = courseList.map((id) => (id === "math-601" ? "math-102" : id));
-        }
-        stu.grade = parseInt(gradeStr, 10);
-        stu.enrolledCourseIds = courseList;
-        stu.track = pathway.title;
-        activeStudentId = stu.id;
-        activePathwayGrade = gradeStr;
-        saveState();
-        closeModal();
-        switchView("pathways");
-        showToast(
-          `Placement complete! Enrolled ${stu.name} in ${pathway.title}${
-            mathMode === "accelerated" ? " (with Accelerated Math)" : ""
-          }.`
-        );
+    let stu = targetStudentId && targetStudentId !== "__new__" && state.students ? state.students[targetStudentId] : null;
+    if (!stu) {
+      if (window.ACADEMY_CLOUD && window.ACADEMY_CLOUD.getSession() && isOnlyDemoVanceStudents()) {
+        state.students = {};
+        state.schedules = {};
+        state.assignments = [];
       }
-    });
+      const cleanName = (newChildName || "New Scholar").trim();
+      const newId = `stu-${cleanName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "scholar"}-${Date.now().toString().slice(-4)}`;
+      stu = {
+        id: newId,
+        name: cleanName,
+        grade: g,
+        division: g <= 5 ? "elementary" : g >= 9 ? "high" : "middle",
+        track: finalTrack || "Standard / College-Prep (4.0)",
+        gpa: "0.00",
+        standing: "Good Standing · Placed",
+        weeklyTargetHours: g <= 0 ? 10 : g <= 5 ? 15 : g >= 9 ? 25 : 20,
+        weeklyLoggedHours: 0,
+        attendanceDays: 0,
+        requiredDays: 180,
+        loggedClockHours: 0,
+        requiredClockHours: 900,
+        stateRegulationTier: "high",
+        dailyHours: [
+          { day: "Mon", hours: 0, target: 4.0 },
+          { day: "Tue", hours: 0, target: 4.0 },
+          { day: "Wed", hours: 0, target: 4.0 },
+          { day: "Thu", hours: 0, target: 4.0 },
+          { day: "Fri", hours: 0, target: 4.0 }
+        ],
+        enrolledCourseIds: courseIds,
+        facultyNotes: []
+      };
+      state.students[newId] = stu;
+    } else {
+      stu.grade = g;
+      stu.division = g <= 5 ? "elementary" : g >= 9 ? "high" : "middle";
+      stu.track = finalTrack || stu.track;
+      stu.enrolledCourseIds = courseIds;
+    }
+
+    if (!Array.isArray(stu.facultyNotes)) stu.facultyNotes = [];
+    if (report) {
+      stu.facultyNotes.unshift({
+        instructor: "🧭 Christ Infinity Placement Advisor",
+        date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+        note: `Placement Checkup (${formatGradeLabel(report.testedGrade)}): Overall ${report.totalCorrect}/8 (${report.totalPct}%) — Math ${report.mathCorrect}/4 (${report.mathPct}%), Reading/ELA ${report.elaCorrect}/4 (${report.elaPct}%). Placed in ${formatGradeLabel(g)} (${finalTrack})${accelMathCourseId ? " with +1 Grade Accelerated Math" : ""}.`
+      });
+    }
+
+    if (!state.schedules) state.schedules = {};
+    state.schedules[stu.id] = buildDefaultScheduleForStudent(courseIds);
+
+    activeStudentId = stu.id;
+    activeParentChildId = stu.id;
+    activePathwayGrade = String(g);
+    alignActiveCourseToSelectedStudent();
+
+    const syncProm = saveState(true);
+    closeModal();
+
+    try { syncStudentDropdowns(); } catch (err) {}
+    try { renderParentDashboard(); } catch (err) {}
+    try { renderStudentDashboard(); } catch (err) {}
+    try { renderLessonStudio(); } catch (err) {}
+    try { renderScheduleView(); } catch (err) {}
+    try { renderPathwaysView(); } catch (err) {}
+    try { updateAuthHeaderUI(); } catch (err) {}
+
+    const isSignedIn = !!(window.ACADEMY_CLOUD && window.ACADEMY_CLOUD.getSession());
+    switchView(isSignedIn && state.authConfig?.currentRole === "student" ? "student" : "parent");
+
+    if (isSignedIn && syncProm && typeof syncProm.then === "function") {
+      syncProm.then((res) => {
+        try { renderParentDashboard(); } catch (err) {}
+        showToast(
+          res && res.ok
+            ? `🧭 Placement saved for ${stu.name} (${formatGradeLabel(g)} · ${courseIds.length} courses) & synced to Cloud!`
+            : `🧭 Placement saved locally for ${stu.name} (${formatGradeLabel(g)}).`
+        );
+      });
+    } else {
+      showToast(`🧭 Placement complete! ${stu.name} enrolled in ${formatGradeLabel(g)} (${courseIds.length} courses).`);
+    }
+  };
+
+  function openPlacementDiagnosticModal() {
+    if (typeof window.openAcademyPlacementAdvisor === "function") {
+      window.openAcademyPlacementAdvisor();
+      return;
+    }
+    openAddStudentModal(null, false);
   }
 
   // ==================== 2. COURSE CATALOG RENDERER ====================
