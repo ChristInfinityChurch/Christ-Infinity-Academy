@@ -732,18 +732,75 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  // ==================== 1B. GRADE 6–12 PATHWAYS & ACCREDITATION RENDERER ====================
+  // ==================== 1B. GRADE PRE-K–12 PATHWAYS & ACCREDITATION RENDERER ====================
+  function buildElementaryPathwayFallback(gradeKey) {
+    const g = Number(gradeKey);
+    if (!Number.isFinite(g) || g > 5) return null;
+    const gLabel = formatGradeLabel(g);
+    const coreCourses = (state.courses || []).filter(
+      (c) => Array.isArray(c.gradeLevels) && c.gradeLevels.length === 1 && c.gradeLevels[0] === g
+    );
+    const electiveCourses = (state.courses || []).filter(
+      (c) => Array.isArray(c.gradeLevels) && c.gradeLevels.length > 1 && c.gradeLevels.includes(g)
+    );
+    const courseIds = coreCourses.map((c) => c.id);
+    const stageMap = {
+      "-1": "EARLY CHILDHOOD · LITTLE GRIFFINS",
+      "0": "KINDERGARTEN · EARLY EXPLORERS",
+      "1": "GRADE 1 · FOUNDATIONS",
+      "2": "GRADE 2 · BUILDERS",
+      "3": "GRADE 3 · DISCOVERY & STATE EOG",
+      "4": "GRADE 4 · UPPER ELEMENTARY MASTERY",
+      "5": "GRADE 5 · GRAMMAR CAPSTONE"
+    };
+    const qLabels = ["Quarter 1 (Weeks 1–9)", "Quarter 2 (Weeks 10–18)", "Quarter 3 (Weeks 19–27)", "Quarter 4 (Weeks 28–36)"];
+    const quarters = [0, 1, 2, 3].map((qIdx) => {
+      const startW = qIdx * 9 + 1;
+      const milestones = coreCourses.slice(0, 5).map((c) => {
+        const w1 = (c.syllabus36Weeks || []).find((w) => w.weekNum === startW);
+        const wMid = (c.syllabus36Weeks || []).find((w) => w.weekNum === startW + 4);
+        const t1 = w1 ? String(w1.title).replace(/^Week\s+\d+:\s*/i, "") : c.title;
+        const t2 = wMid ? String(wMid.title).replace(/^Week\s+\d+:\s*/i, "") : "";
+        return `<strong>${c.code}:</strong> ${t1}${t2 ? ` → ${t2}` : ""}`;
+      });
+      return {
+        q: qLabels[qIdx],
+        theme: `${gLabel} Quarter ${qIdx + 1} Mastery`,
+        milestones: milestones.length > 0 ? milestones : [`36-Week ${gLabel} Core Progression`]
+      };
+    });
+    return {
+      grade: g,
+      stage: stageMap[String(g)] || `${gLabel.toUpperCase()} PATHWAY`,
+      title: `${gLabel} Complete Classical Christian & STEM Pathway`,
+      motto: g <= 0
+        ? "Joyful discovery, hands-on play labs, Bible stories, and strong early reading & number sense."
+        : "Textbook-depth daily lessons (Mon–Fri), real-world labs, Digital Library books, and State EOG readiness.",
+      overview: `Complete 36-week (180-day) ${gLabel} program featuring ${coreCourses.length} dedicated core courses plus ${electiveCourses.length} optional electives (Coding, Art, Music, ASL, Spanish, Life Skills, and PE).`,
+      stateComplianceNote: `Aligned to State EOG / CCSS / NGSS & Early Learning benchmarks with full 180-day branded Standards PDF export and Parent-Only Answer Keys.`,
+      dailyTime: g <= 0 ? "1.5–2.5 Hrs/Day · 180 Days" : "3.0–4.0 Hrs/Day · 180 Days",
+      weeklyHours: g <= 0 ? 10 : 18,
+      credits: `${coreCourses.length} Core Courses + ${electiveCourses.length} Electives`,
+      courseIds,
+      quarters
+    };
+  }
+
   function renderPathwaysView() {
     document.querySelectorAll(".pathway-step-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.getAttribute("data-pathway-grade") === String(activePathwayGrade));
     });
 
-    const pathway = state.gradePathways[String(activePathwayGrade)] || state.gradePathways["6"];
+    const pathway =
+      (state.gradePathways && state.gradePathways[String(activePathwayGrade)]) ||
+      buildElementaryPathwayFallback(activePathwayGrade) ||
+      (state.gradePathways && state.gradePathways["6"]);
     const detailContainer = document.getElementById("pathwayDetailContainer");
     const stu = getActiveStudent();
 
     if (detailContainer && pathway) {
-      const pathwayCourses = state.courses.filter((c) => pathway.courseIds.includes(c.id));
+      const gLabel = formatGradeLabel(pathway.grade);
+      const pathwayCourses = state.courses.filter((c) => (pathway.courseIds || []).includes(c.id));
 
       detailContainer.innerHTML = `
         <div class="pathway-overview-card">
@@ -758,11 +815,20 @@
               <p class="pathway-motto">${pathway.motto}</p>
             </div>
             <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
-              <button class="btn btn-secondary" data-enroll-full-pathway="${pathway.grade}">
-                ✓ Enroll ${stu.name} in Full Grade ${pathway.grade} Pathway
+              ${
+                stu
+                  ? `<button class="btn btn-secondary" data-enroll-full-pathway="${pathway.grade}">
+                       ✓ Enroll ${stu.name} in Full ${gLabel} Pathway
+                     </button>`
+                  : `<button class="btn btn-emerald" data-open-add-student>
+                       + Add a ${gLabel} Child to Enroll
+                     </button>`
+              }
+              <button class="btn btn-primary" onclick="window.openCurriculumPdfCenter && window.openCurriculumPdfCenter(${pathway.grade}, 'ALL')">
+                📄 ${gLabel} 36-Week Standards PDF
               </button>
               <button class="btn btn-outline" data-filter-catalog-grade="${pathway.grade}">
-                Filter Catalog to Grade ${pathway.grade}
+                Filter Catalog to ${gLabel}
               </button>
             </div>
           </div>
@@ -772,7 +838,7 @@
           </p>
 
           <div class="lesson-callout" style="margin: 1rem 0 0; background:#F4FAF7; border-left-color:var(--emerald-600);">
-            <strong style="color:var(--emerald-700);">State Statutory &amp; Private Institution Credibility Guarantee (Grade ${pathway.grade}):</strong><br/>
+            <strong style="color:var(--emerald-700);">State Statutory &amp; Private Institution Credibility Guarantee (${gLabel}):</strong><br/>
             <span style="font-size:0.88rem; color:var(--text-primary);">${pathway.stateComplianceNote || ""}</span>
           </div>
 
@@ -783,7 +849,7 @@
             </div>
             <div class="spec-box">
               <span>Weekly Workload Volume</span>
-              <strong>${pathway.weeklyHours} Hrs · 35 Daily Modules/Wk</strong>
+              <strong>${pathway.weeklyHours} Hrs · ${pathwayCourses.length * 5} Daily Modules/Wk</strong>
             </div>
             <div class="spec-box">
               <span>Annual Credit Value</span>
@@ -799,7 +865,7 @@
         <!-- 36-Week Quarterly Roadmap -->
         <div>
           <span class="section-eyebrow">36-WEEK (180-DAY) ACADEMIC ARCHITECTURE</span>
-          <h3 class="panel-title" style="margin-bottom: 0.75rem;">Grade ${pathway.grade} Four-Quarter Progression &amp; Statutory Milestones</h3>
+          <h3 class="panel-title" style="margin-bottom: 0.75rem;">${gLabel} Four-Quarter Progression &amp; Statutory Milestones</h3>
           <div class="quarters-roadmap-grid">
             ${pathway.quarters
               .map(
@@ -821,8 +887,8 @@
         <div class="card-panel">
           <div class="panel-header">
             <div>
-              <span class="mono-label">GRADE ${pathway.grade} REQUIRED CORE &amp; STATUTORY CURRICULUM</span>
-              <h3 class="panel-title">Courses Included in the Grade ${pathway.grade} Pathway (${pathwayCourses.length} Courses × 5 Days/Week)</h3>
+              <span class="mono-label">${gLabel.toUpperCase()} REQUIRED CORE &amp; STATUTORY CURRICULUM</span>
+              <h3 class="panel-title">Courses Included in the ${gLabel} Pathway (${pathwayCourses.length} Courses × 5 Days/Week)</h3>
             </div>
             <span class="badge badge-emerald">35 Weekly Lesson Modules · 1,260 Annual Modules</span>
           </div>
@@ -4297,13 +4363,15 @@
       const enrollFullPathwayBtn = e.target.closest("[data-enroll-full-pathway]");
       if (enrollFullPathwayBtn) {
         const g = enrollFullPathwayBtn.getAttribute("data-enroll-full-pathway");
-        const pathway = state.gradePathways[g];
-        const stu = state.students[activeStudentId];
+        const pathway = (state.gradePathways && state.gradePathways[g]) || buildElementaryPathwayFallback(g);
+        const stu = getActiveStudent();
         if (pathway && stu) {
           stu.enrolledCourseIds = [...pathway.courseIds];
           stu.grade = pathway.grade;
           stu.track = pathway.title;
-          saveState();
+          alignActiveCourseToSelectedStudent();
+          saveState(true);
+          syncStudentDropdowns();
           showToast(`Enrolled ${stu.name} in all ${pathway.courseIds.length} courses of the ${pathway.title}!`);
           switchView("student");
         }
@@ -6327,16 +6395,16 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     bindEvents();
-    updateAuthHeaderUI();
-    renderPathwaysView();
-    renderCatalog();
-    renderLibraryView();
-    renderBibleHubView();
-    renderStudentDashboard();
-    renderLessonStudio();
-    renderScheduleView();
-    renderParentDashboard();
-    renderTeacherDashboard();
+    try { updateAuthHeaderUI(); } catch (err) { console.warn("updateAuthHeaderUI:", err); }
+    try { renderPathwaysView(); } catch (err) { console.warn("renderPathwaysView:", err); }
+    try { renderCatalog(); } catch (err) { console.warn("renderCatalog:", err); }
+    try { renderLibraryView(); } catch (err) { console.warn("renderLibraryView:", err); }
+    try { renderBibleHubView(); } catch (err) { console.warn("renderBibleHubView:", err); }
+    try { renderStudentDashboard(); } catch (err) { console.warn("renderStudentDashboard:", err); }
+    try { renderLessonStudio(); } catch (err) { console.warn("renderLessonStudio:", err); }
+    try { renderScheduleView(); } catch (err) { console.warn("renderScheduleView:", err); }
+    try { renderParentDashboard(); } catch (err) { console.warn("renderParentDashboard:", err); }
+    try { renderTeacherDashboard(); } catch (err) { console.warn("renderTeacherDashboard:", err); }
 
     // Register lightweight PWA Service Worker & 1-click "Install App" button (zero App Store needed!)
     let deferredInstallPrompt = null;

@@ -151,8 +151,8 @@
     const weeks = Array.isArray(course.syllabus36Weeks) ? course.syllabus36Weeks : [];
     const dayNames = ["Mon · Day 1", "Tue · Day 2", "Wed · Day 3", "Thu · Day 4", "Fri · Day 5"];
     const g = Number(gradeNum);
-    const quizDaily = g === 0 ? "5Q Daily Check" : g <= 2 ? "8Q Daily Quiz" : "12Q Daily Quiz";
-    const quizFri = g === 0 ? "10Q Friday Fun Check" : g <= 2 ? "15Q Weekly Check" : "20Q Weekly Unit Test";
+    const quizDaily = g === -1 ? "5Q Little Griffin Check" : g === 0 ? "5Q Daily Check" : g <= 2 ? "8Q Daily Quiz" : "12Q Daily Quiz";
+    const quizFri = g === -1 ? "8Q Friday Star Check" : g === 0 ? "10Q Friday Fun Check" : g <= 2 ? "15Q Weekly Check" : "20Q Weekly Unit Test";
 
     const rows = [];
     for (let wIdx = 0; wIdx < 36; wIdx++) {
@@ -269,7 +269,7 @@
           <section class="course-pdf-block ${cIdx > 0 ? "page-break-before" : ""}">
             <div class="course-banner">
               <div>
-                <span class="course-chip">${isElective ? "ELECTIVE COURSE" : "CORE COURSE"} · ${course.code} · ${course.credits.toFixed(1)} CREDIT</span>
+                <span class="course-chip">${isElective ? "ELECTIVE COURSE" : "CORE COURSE"} · ${course.code} · ${(Number(course.credits) || 1).toFixed(1)} CREDIT</span>
                 <h2>${course.title}</h2>
                 <p>${course.description}</p>
               </div>
@@ -300,9 +300,9 @@
       })
       .join("");
 
-    const popup = window.open("", "_blank", "width=1120,height=840");
+    const popup = window.open("", "_blank");
     if (!popup) {
-      alert("Your browser blocked the PDF preview window. Please allow pop-ups for this site and click again!");
+      alert("Your browser blocked the PDF tab. Click the pop-up icon in your browser address bar to allow pop-ups for christinfinityacademy.com, or click 'Download Excel / CSV Table' right next to it!");
       return;
     }
 

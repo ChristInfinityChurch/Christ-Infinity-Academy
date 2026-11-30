@@ -2,7 +2,7 @@
 // Enables 1-click "Install App" on Windows, Mac, Chromebook, Android & iOS with zero App Store needed,
 // while always fetching the latest curriculum updates cleanly from GitHub Pages!
 
-const CACHE_NAME = "cia-griffins-pwa-v20261129d";
+const CACHE_NAME = "cia-griffins-pwa-v20261129e";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
