@@ -549,10 +549,10 @@
     const completedCount = (tasks.blankDone ? 1 : 0) + (tasks.writingDone ? 1 : 0) + (tasks.quizDone ? 1 : 0);
 
     const stepPills = [
-      { num: 1, icon: "🎯", label: "1. Today’s Goal", sub: "What You'll Learn" },
-      { num: 2, icon: "📘", label: "2. Guided Lesson", sub: "Clear Teaching" },
-      { num: 3, icon: lesson.isMathProblemSet ? "🔢" : "✍️", label: lesson.isMathProblemSet ? "3. Math Problems" : "3. Practice", sub: lesson.isMathProblemSet ? `Solve ${blanks.length} Problems` : "Try It Yourself" },
-      { num: 4, icon: lesson.isWeeklyUnitTest ? "📝" : "🎟️", label: lesson.isWeeklyUnitTest ? "4. Weekly Check" : "4. Exit Quiz", sub: `${quiz.length} Qs · ≥85%` }
+      { num: 1, icon: "🎯", label: "1. Today’s Goal", sub: "What You'll Learn", activeBg: "linear-gradient(135deg,#0A192F,#162E52)", borderCol: "#162E52", softBg: "#EFF6FF", tagCol: "#FDE68A", softTagCol: "#1E3A8A" },
+      { num: 2, icon: "📘", label: "2. Guided Lesson", sub: "Clear Teaching", activeBg: "linear-gradient(135deg,#1E40AF,#2563EB)", borderCol: "#2563EB", softBg: "#EFF6FF", tagCol: "#BFDBFE", softTagCol: "#1D4ED8" },
+      { num: 3, icon: lesson.isMathProblemSet ? "🔢" : "✍️", label: lesson.isMathProblemSet ? "3. Math Problems" : "3. Practice", sub: lesson.isMathProblemSet ? `Solve ${blanks.length} Problems` : "Try It Yourself", activeBg: "linear-gradient(135deg,#B45309,#D97706)", borderCol: "#D97706", softBg: "#FFFBEB", tagCol: "#FEF3C7", softTagCol: "#B45309" },
+      { num: 4, icon: lesson.isWeeklyUnitTest ? "📝" : "🎟️", label: lesson.isWeeklyUnitTest ? "4. Weekly Check" : "4. Exit Quiz", sub: `${quiz.length} Qs · ≥85%`, activeBg: "linear-gradient(135deg,#065F46,#059669)", borderCol: "#059669", softBg: "#ECFDF5", tagCol: "#A7F3D0", softTagCol: "#047857" }
     ];
 
     let stepBodyHtml = "";
@@ -615,15 +615,15 @@
         </div>
       `;
     } else if (step === 2) {
-      // STEP 2: BITE-SIZED GUIDED TEACHING & WORKED EXAMPLES
+      // STEP 2: BITE-SIZED GUIDED TEACHING & WORKED EXAMPLES (COLOR-CODED: SAPPHIRE BLUE)
       const sections = dt.sections || [];
       const examples = dt.workedExamples || [];
       stepBodyHtml = `
-        <div class="card-panel" style="border-top:4px solid var(--navy-800);">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
+        <div class="card-panel" style="border:2px solid #2563EB; border-top:6px solid #1D4ED8; background:linear-gradient(180deg,#F0F7FF 0%,#FFFFFF 140px);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem; padding-bottom:0.65rem; border-bottom:1.5px solid #BFDBFE;">
             <div>
-              <span class="mono-label" style="color:var(--gold-600);">STEP 2 OF 4 · GUIDED LESSON (HOW TO GET TO TODAY'S OBJECTIVE)</span>
-              <h3 style="font-family:var(--font-serif); font-size:1.45rem; color:var(--navy-900); margin:0.15rem 0 0;">
+              <span class="badge" style="background:#DBEAFE; color:#1E40AF; border:1px solid #93C5FD; margin-bottom:0.25rem;">📘 STEP 2 OF 4 · GUIDED LESSON (LEARN IT)</span>
+              <h3 style="font-family:var(--font-serif); font-size:1.45rem; color:#1E3A8A; margin:0.15rem 0 0;">
                 📘 Learn It Step-by-Step: ${cleanWeekTopic}
               </h3>
             </div>
@@ -692,13 +692,13 @@
         </div>
       `;
     } else if (step === 3) {
-      // STEP 3: FOCUSED GUIDED PRACTICE (FILL-IN-THE-BLANK + SHORT APPLICATION)
+      // STEP 3: FOCUSED GUIDED PRACTICE (COLOR-CODED: WARM ACADEMIC GOLD / AMBER)
       stepBodyHtml = `
-        <div class="card-panel" style="border-top:4px solid var(--gold-500);">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.9rem;">
+        <div class="card-panel" style="border:2px solid #D97706; border-top:6px solid #B45309; background:linear-gradient(180deg,#FFFBEB 0%,#FFFFFF 140px);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.9rem; padding-bottom:0.65rem; border-bottom:1.5px solid #FDE68A;">
             <div>
-              <span class="mono-label" style="color:var(--gold-600);">STEP 3 OF 4 · GUIDED PRACTICE (TRY IT YOURSELF)</span>
-              <h3 style="font-family:var(--font-serif); font-size:1.45rem; color:var(--navy-900); margin:0.15rem 0 0;">
+              <span class="badge" style="background:#FEF3C7; color:#92400E; border:1px solid #F59E0B; margin-bottom:0.25rem;">✍️ STEP 3 OF 4 · GUIDED PRACTICE (TRY IT YOURSELF)</span>
+              <h3 style="font-family:var(--font-serif); font-size:1.45rem; color:#78350F; margin:0.15rem 0 0;">
                 ✍️ Practice Today’s Objective: ${cleanWeekTopic}
               </h3>
               <p style="font-size:0.86rem; color:var(--text-secondary); margin-top:0.2rem;">
@@ -781,16 +781,16 @@
         </div>
       `;
     } else {
-      // STEP 4: DAILY EXIT QUIZ (12 Qs) OR DAY 5 WEEKLY UNIT TEST (20 Qs) + REMEDIATION FLOW
+      // STEP 4: DAILY EXIT QUIZ OR WEEKLY CHECK (COLOR-CODED: DEEP EMERALD GREEN)
       const isUnitTest = !!lesson.isWeeklyUnitTest;
       stepBodyHtml = `
-        <div class="card-panel" style="border-top:4px solid ${isUnitTest ? "var(--gold-500)" : "var(--emerald-600)"};">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.9rem;">
+        <div class="card-panel" style="border:2px solid #059669; border-top:6px solid #065F46; background:linear-gradient(180deg,#ECFDF5 0%,#FFFFFF 140px);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.9rem; padding-bottom:0.65rem; border-bottom:1.5px solid #A7F3D0;">
             <div>
-              <span class="mono-label" style="color:${isUnitTest ? "var(--gold-600)" : "var(--emerald-700)"};">
-                STEP 4 OF 4 · ${isUnitTest ? `WEEK ${weekObj?.weekNum || 1} COMPREHENSIVE UNIT TEST (${quiz.length} QUESTIONS)` : `DAILY MASTERY QUIZ (${quiz.length} QUESTIONS)`}
+              <span class="badge" style="background:#D1FAE5; color:#065F46; border:1px solid #10B981; margin-bottom:0.25rem;">
+                ${isUnitTest ? `📝 STEP 4 OF 4 · WEEK ${weekObj?.weekNum || 1} WEEKLY CHECK (${quiz.length} Qs)` : `🎟️ STEP 4 OF 4 · FINAL EXIT QUIZ (${quiz.length} Qs)`}
               </span>
-              <h3 style="font-family:var(--font-serif); font-size:1.5rem; color:var(--navy-900); margin:0.15rem 0 0;">
+              <h3 style="font-family:var(--font-serif); font-size:1.5rem; color:#064E3B; margin:0.15rem 0 0;">
                 ${isUnitTest ? "📝 Weekly Unit Test" : "🎟️ Daily Quiz"}: ${cleanWeekTopic}
               </h3>
               <p style="font-size:0.86rem; color:var(--text-secondary); margin-top:0.2rem;">
@@ -889,23 +889,25 @@
     return `
       <div style="margin-bottom:1.25rem;">
         ${redoBarHtml}
-        <!-- Clean 4-Step Sequential Progress Stepper -->
-        <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:0.55rem; margin-bottom:1rem;">
+        <!-- Color-Coded 4-Step Sequential Progress Stepper (Navy → Blue → Gold → Emerald) -->
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap:0.6rem; margin-bottom:1rem;">
           ${stepPills
             .map(
               (p) => `
-            <button type="button" data-set-guided-step="${p.num}" style="text-align:left; padding:0.75rem 0.9rem; border-radius:var(--radius-sm); cursor:pointer; border:${
-              p.num === step ? "2px solid var(--gold-500)" : "1px solid var(--border-subtle)"
+            <button type="button" data-set-guided-step="${p.num}" style="text-align:left; padding:0.78rem 0.95rem; border-radius:12px; cursor:pointer; border:2px solid ${
+              p.num === step ? p.borderCol : p.num < step ? "#10B981" : `${p.borderCol}44`
             }; background:${
-              p.num === step ? "var(--navy-900)" : p.num < step ? "#F4FAF7" : "#FFFFFF"
-            }; color:${p.num === step ? "#FFFFFF" : "var(--navy-900)"}; transition:all 0.15s;">
-              <div style="font-size:0.76rem; font-family:var(--font-mono); font-weight:700; color:${
-                p.num === step ? "var(--gold-400)" : p.num < step ? "var(--emerald-700)" : "var(--text-secondary)"
+              p.num === step ? p.activeBg : p.num < step ? "#ECFDF5" : p.softBg
+            }; color:${p.num === step ? "#FFFFFF" : "var(--navy-900)"}; box-shadow:${
+              p.num === step ? "0 8px 18px -6px rgba(10,25,47,0.28)" : "none"
+            }; transform:${p.num === step ? "translateY(-1px)" : "none"}; transition:all 0.18s;">
+              <div style="font-size:0.74rem; font-family:var(--font-mono); font-weight:700; color:${
+                p.num === step ? p.tagCol : p.num < step ? "#047857" : p.softTagCol
               };">
                 ${p.num < step ? "✓ COMPLETED" : `STEP ${p.num} OF 4`}
               </div>
-              <div style="font-weight:700; font-size:0.92rem; margin-top:0.15rem;">${p.icon} ${p.label.replace(/^\d+\.\s*/, "")}</div>
-              <div style="font-size:0.75rem; opacity:0.8;">${p.sub}</div>
+              <div style="font-weight:700; font-size:0.94rem; margin-top:0.15rem;">${p.icon} ${p.label.replace(/^\d+\.\s*/, "")}</div>
+              <div style="font-size:0.75rem; opacity:${p.num === step ? "0.92" : "0.78"};">${p.sub}</div>
             </button>
           `
             )
