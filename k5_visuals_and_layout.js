@@ -350,8 +350,77 @@
       `;
     }
 
-    // ART & MUSIC VISUAL CARD: Color Wheel & Treble Clef
-    if (code.startsWith("ART") || code.startsWith("MUS") || dept.includes("art") || dept.includes("music")) {
+    // SPANISH VISUAL CARD: Greetings, Ser vs. Estar & -AR Verb Endings (NEVER show Art Color Wheel!)
+    if (code.startsWith("SPAN") || course.id === "lang-101" || (course.title || "").toLowerCase().includes("spanish")) {
+      return `
+        <div class="card-panel" style="margin-top:0.9rem; background:#FFFDF6; border:2px solid #F59E0B; border-radius:14px;">
+          <span class="mono-label" style="color:#B45309;">🇪🇸 SPANISH VISUAL CHEAT SHEET · EVERYDAY PHRASES &amp; VERBS</span>
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap:0.65rem; margin-top:0.55rem;">
+            <div style="background:#FFFFFF; border-radius:10px; padding:0.7rem; border:1px solid #FDE68A;">
+              <strong style="color:#0F1E36;">👋 Everyday Greetings</strong>
+              <div style="font-size:0.82rem; color:#334155; margin-top:0.25rem; line-height:1.55;">
+                <strong>¡Hola!</strong> = Hello · <strong>¡Buenos días!</strong> = Good morning<br/>
+                <strong>Por favor</strong> = Please · <strong>¡Gracias!</strong> = Thank you
+              </div>
+            </div>
+            <div style="background:#FFFFFF; border-radius:10px; padding:0.7rem; border:1px solid #FDE68A;">
+              <strong style="color:#0F1E36;">⚖️ SER vs. ESTAR ("To Be")</strong>
+              <div style="font-size:0.82rem; color:#334155; margin-top:0.25rem; line-height:1.55;">
+                <strong>SER:</strong> Identity, origin &amp; time (<em>Yo soy</em>)<br/>
+                <strong>ESTAR:</strong> Feelings &amp; location (<em>Estoy bien</em>)
+              </div>
+            </div>
+            <div style="background:#FFFFFF; border-radius:10px; padding:0.7rem; border:1px solid #FDE68A;">
+              <strong style="color:#0F1E36;">🗣️ Regular -AR Endings (Hablar)</strong>
+              <div style="font-size:0.82rem; color:#334155; margin-top:0.25rem; line-height:1.55;">
+                Yo <strong>hablo</strong> · Tú <strong>hablas</strong> · Él/Ella <strong>habla</strong><br/>
+                Nosotros <strong>hablamos</strong> · Ellos <strong>hablan</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // LANGUAGE ARTS / READING LESSON-EXACT VISUAL SUMMARY CARD (Always matches today's exact lesson!)
+    if (dept.includes("literature") || code.startsWith("ELA") || code.startsWith("LIT") || code.startsWith("RHET")) {
+      const dt = (lesson && lesson.deepTeaching) || {};
+      const weekObj = (course.syllabus36Weeks || []).find((w) => w.weekNum === (weekNum || 1));
+      const cleanTopic = ((weekObj && weekObj.title) || (lesson && lesson.title) || course.title || "")
+        .replace(/^Week\s+\d+\s*(\([^)]*\))?:\s*/i, "")
+        .trim();
+      const takeaways = (dt.sections || [])
+        .map((s) => s && s.keyTakeaway)
+        .filter(Boolean)
+        .slice(0, 3);
+      return `
+        <div class="card-panel" style="margin-top:0.9rem; background:linear-gradient(180deg,#FFFDF7 0%,#FFFFFF 100%); border:2px solid var(--gold-500); border-radius:14px;">
+          <span class="mono-label" style="color:var(--gold-600);">📖 TODAY'S LANGUAGE ARTS SUMMARY · ${code} · WEEK ${weekNum || 1}</span>
+          <h4 style="margin:0.2rem 0 0.45rem; color:var(--navy-900); font-size:1.12rem;">${cleanTopic}</h4>
+          <p style="font-size:0.88rem; color:var(--text-primary); margin:0 0 0.65rem; line-height:1.6;">
+            ${dt.bigIdea || `Today's Language Arts lesson focuses on mastering "${cleanTopic}" step by step.`}
+          </p>
+          ${
+            takeaways.length > 0
+              ? `<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:0.55rem;">
+                  ${takeaways
+                    .map(
+                      (tk, i) => `
+                    <div style="background:var(--bg-ivory); border-left:3px solid var(--emerald-600); border-radius:8px; padding:0.55rem 0.7rem; font-size:0.82rem; color:var(--navy-900);">
+                      <strong style="color:var(--emerald-700);">Key Point ${i + 1}:</strong> ${tk}
+                    </div>
+                  `
+                    )
+                    .join("")}
+                </div>`
+              : ""
+          }
+        </div>
+      `;
+    }
+
+    // ART & MUSIC VISUAL CARD: Color Wheel & Treble Clef (Strictly Art & Music only!)
+    if ((code.startsWith("ART") || code.startsWith("MUS") || dept.includes("fine art") || dept.includes("music")) && !code.startsWith("SPAN") && !code.startsWith("ASL") && !dept.includes("language")) {
       return `
         <div class="card-panel" style="margin-top:0.9rem; background:#FFFDF7; border:2px solid #EC4899; border-radius:14px;">
           <span class="mono-label" style="color:#BE185D;">🎨 CREATIVE STUDIO VISUAL · COLOR WHEEL &amp; MUSICAL NOTES</span>
@@ -641,15 +710,81 @@
     };
   }
 
+  // ==================== 5B. KID-SAFE NO-YOUTUBE BUILT-IN AUDIO & VISUAL LESSON MODE ====================
+  const NO_YT_KEY = "cia_no_youtube_mode_v1";
+  window.isAcademyNoYouTubeMode = function () {
+    try {
+      return localStorage.getItem(NO_YT_KEY) === "1";
+    } catch (e) {
+      return false;
+    }
+  };
+  window.setAcademyNoYouTubeMode = function (enabled) {
+    try {
+      if (enabled) localStorage.setItem(NO_YT_KEY, "1");
+      else localStorage.removeItem(NO_YT_KEY);
+    } catch (e) {}
+  };
+
   window.renderLessonVideoHelperCard = function (course, lesson, weekNum) {
     if (!course) return "";
     const info = getCuratedLessonVideo(course, lesson, weekNum || 1);
     if (!info) return "";
 
+    const noYouTube = window.isAcademyNoYouTubeMode();
     const weekObj = (course.syllabus36Weeks || []).find((w) => w.weekNum === (weekNum || 1));
     const cleanTopic = ((weekObj && weekObj.title) || course.title || "").replace(/^Week\s+\d+:\s*/i, "");
     const safeQuery = encodeURIComponent(`${info.recommendedChannel} ${cleanTopic.slice(0, 60)}`);
     const ytSearchUrl = `https://www.youtube.com/results?search_query=${safeQuery}`;
+    const dt = (lesson && lesson.deepTeaching) || {};
+    const slides = (dt.sections || []).slice(0, 3);
+
+    // BUILT-IN AUDIO & VISUAL MINI-LECTURE MODE (Works 100% when YouTube is blocked by parental controls!)
+    if (noYouTube) {
+      return `
+        <div class="quiz-q-card" style="margin-bottom:1.05rem; background:linear-gradient(135deg,#0A192F 0%,#162E52 100%); color:#FFFFFF; border:2px solid var(--gold-500); border-radius:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.65rem;">
+            <div>
+              <span class="badge badge-gold">🎧 BUILT-IN AUDIO &amp; VISUAL LESSON · ZERO YOUTUBE NEEDED</span>
+              <h4 style="font-family:var(--font-serif); font-size:1.22rem; color:#FFFFFF; margin:0.25rem 0 0;">
+                Listen &amp; Follow Along: ${cleanTopic}
+              </h4>
+            </div>
+            <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('readLessonAloudBtn')?.click()">
+                ▶️ Play / Stop Narrated Audio Lesson
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" data-toggle-no-youtube="off" style="background:rgba(255,255,255,0.12); color:#FFFFFF; border-color:rgba(255,255,255,0.3);">
+                📺 Enable YouTube
+              </button>
+            </div>
+          </div>
+          <div style="background:rgba(255,255,255,0.09); border-left:3px solid var(--gold-400); border-radius:8px; padding:0.75rem 0.9rem; margin-bottom:0.65rem; font-size:0.88rem; color:#F8FAFC; line-height:1.6;">
+            <strong>Big Idea:</strong> ${dt.bigIdea || `Today we learn "${cleanTopic}" step by step!`}
+          </div>
+          ${
+            slides.length > 0
+              ? `<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:0.55rem;">
+                  ${slides
+                    .map(
+                      (s, i) => `
+                    <div style="background:rgba(255,255,255,0.08); border:1px solid rgba(217,177,74,0.3); border-radius:8px; padding:0.6rem 0.75rem;">
+                      <div style="font-family:var(--font-mono); font-size:0.68rem; color:var(--gold-400);">SLIDE ${i + 1}</div>
+                      <div style="font-weight:700; font-size:0.84rem; color:#FFFFFF; margin:0.15rem 0;">${s.heading || cleanTopic}</div>
+                      <div style="font-size:0.78rem; color:#CBD5E1;">✓ ${s.keyTakeaway || ""}</div>
+                    </div>
+                  `
+                    )
+                    .join("")}
+                </div>`
+              : ""
+          }
+          <div style="font-size:0.76rem; color:#CBD5E1; margin-top:0.6rem;">
+            🔒 <strong>Kid-Safe No-YouTube Mode Active:</strong> All YouTube embeds are hidden on this computer—your child listens right inside Christ Infinity Academy!
+          </div>
+        </div>
+      `;
+    }
 
     const embedHtml = info.videoId
       ? `
@@ -665,20 +800,26 @@
         </div>
         <div style="font-size:0.78rem; color:var(--text-secondary); margin-bottom:0.65rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
           <span>📺 <strong>Now Playing:</strong> ${info.title} · <em>${info.channel}</em> · Privacy-enhanced embed.</span>
-          <a href="https://www.youtube.com/watch?v=${info.videoId}" target="_blank" rel="noopener noreferrer" style="font-weight:700; color:var(--navy-800); text-decoration:underline;">Open on YouTube ↗</a>
+          <div style="display:flex; gap:0.65rem; align-items:center; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" data-toggle-no-youtube="on" style="padding:0.2rem 0.55rem; font-size:0.74rem;">🎧 YouTube Blocked? Use Built-In Audio Lesson</button>
+            <a href="https://www.youtube.com/watch?v=${info.videoId}" target="_blank" rel="noopener noreferrer" style="font-weight:700; color:var(--navy-800); text-decoration:underline;">Open on YouTube ↗</a>
+          </div>
         </div>
       `
       : `
         <div style="background:#FFFFFF; border:1px dashed var(--navy-700); border-radius:10px; padding:0.85rem 1rem; margin:0.65rem 0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
           <div style="flex:1; min-width:220px;">
-            <strong style="color:var(--navy-900); font-size:0.9rem;">Watch an Appropriate Video on "${cleanTopic}"</strong>
+            <strong style="color:var(--navy-900); font-size:0.9rem;">Watch or Listen to "${cleanTopic}"</strong>
             <div style="font-size:0.82rem; color:var(--text-secondary); margin-top:0.2rem;">
-              Open a kid-safe search on <strong>${info.recommendedChannel}</strong>, or paste any approved YouTube link using the <strong>Pin YouTube Link</strong> button to play it right inside this lesson!
+              Open a kid-safe search on <strong>${info.recommendedChannel}</strong>, paste an approved link, or switch to our <strong>Built-In Audio Lesson</strong> if YouTube is blocked on this computer!
             </div>
           </div>
-          <a href="${ytSearchUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="text-decoration:none; white-space:nowrap;">
-            ▶️ Find Video on YouTube ↗
-          </a>
+          <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+            <button type="button" class="btn btn-emerald btn-sm" data-toggle-no-youtube="on">🎧 Use Built-In Audio (No YouTube)</button>
+            <a href="${ytSearchUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="text-decoration:none; white-space:nowrap;">
+              ▶️ Find Video on YouTube ↗
+            </a>
+          </div>
         </div>
       `;
 

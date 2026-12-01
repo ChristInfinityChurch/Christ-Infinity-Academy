@@ -489,6 +489,18 @@
         { q: "In One-Point Perspective, where do parallel road edges appear to meet?", options: ["At a Vanishing Point on the horizon line", "In four random corners", "Behind the sketchbook", "Nowhere"], correct: 0, explanation: "Vanishing points create believable 3D depth." },
         { q: "What is 'Texture' in visual art?", options: ["How a surface feels or looks like it would feel (rough bark, soft fur, smooth glass)", "Only the frame size", "The artist's signature", "The price tag"], correct: 0, explanation: "Varied marks create realistic texture." }
       ],
+      spanish: [
+        { q: "How do you say 'Good morning!' politely in Spanish?", options: ["¡Buenos días!", "¡Buenas noches!", "¡Adiós!", "¡Por favor!"], correct: 0, explanation: "Buenos días = Good morning · Buenas tardes = Good afternoon · Buenas noches = Good night!" },
+        { q: "What does '¡Muchas gracias!' mean in English?", options: ["Thank you very much!", "See you tomorrow!", "Excuse me!", "Where is the library?"], correct: 0, explanation: "Gracias = Thank you · De nada = You're welcome!" },
+        { q: "Which Spanish verb means 'to be' for PERMANENT traits, identity, origin, and time (e.g., 'Yo soy estudiante')?", options: ["Ser", "Estar", "Tener", "Comer"], correct: 0, explanation: "SER = identity, origin, time & permanent traits · ESTAR = feelings & location!" },
+        { q: "Which Spanish verb means 'to be' for LOCATION or temporary FEELINGS (e.g., 'Estoy feliz' / 'Está en casa')?", options: ["Estar", "Ser", "Hablar", "Escribir"], correct: 0, explanation: "'How you feel and where you are, always use the verb ESTAR!'" },
+        { q: "In Spanish, what is the 'Yo' (I) present-tense conjugation of the regular -AR verb HABLAR (to speak)?", options: ["Yo hablo", "Yo hablas", "Yo habla", "Yo hablan"], correct: 0, explanation: "Drop -AR and add -O for Yo: hablar → hablo, estudiar → estudio!" },
+        { q: "Which definite article goes before a singular masculine Spanish noun like 'libro' (book)?", options: ["el (el libro)", "la (la libro)", "las (las libro)", "unas (unas libro)"], correct: 0, explanation: "Masculine singular = el (el libro) · Feminine singular = la (la casa)!" },
+        { q: "How do you count 1, 2, 3, 4, 5 in Spanish?", options: ["uno, dos, tres, cuatro, cinco", "seis, siete, ocho, nueve, diez", "hola, adiós, sí, no, bien", "lunes, martes, miércoles, jueves, viernes"], correct: 0, explanation: "1–10: uno, dos, tres, cuatro, cinco, seis, siete, ocho, nueve, diez!" },
+        { q: "How do you politely say 'Please' and 'You're welcome' in Spanish?", options: ["Por favor · De nada", "Buenos días · Hasta luego", "¿Dónde? · ¿Cuándo?", "Rojo · Azul"], correct: 0, explanation: "Por favor = Please · Gracias = Thank you · De nada = You're welcome!" },
+        { q: "What does '¿Cómo te llamas?' ask someone in Spanish?", options: ["What is your name?", "Where do you live?", "What time is it?", "How old are you?"], correct: 0, explanation: "Answer with 'Me llamo [Your Name]' (My name is...)!" },
+        { q: "In Spanish, what does the regular -ER verb 'COMER' mean (e.g., 'Nosotros comemos')?", options: ["To eat", "To run", "To sleep", "To write"], correct: 0, explanation: "Comer = to eat · Beber = to drink · Hablar = to speak · Vivir = to live!" }
+      ],
       general: [
         { q: `What is the smartest first step when learning "${cleanTopic}"?`, options: ["Grasp the big picture and main idea first, then connect details step by step", "Memorize random words without understanding them", "Skip straight to the test without reading", "Ignore examples"], correct: 0, explanation: "Understanding the big picture gives every detail a place to stick." },
         { q: "What makes a written answer strong and convincing in any subject?", options: ["A clear main point backed up by a specific fact, quote, or example", "A one-word guess with zero explanation", "Repeating the prompt", "Unrelated filler"], correct: 0, explanation: "Main Point + Specific Evidence + Clear Reasoning works everywhere." },
@@ -1294,9 +1306,9 @@
             { before: "3. Where and when a story takes place is the ", answer: "Setting", after: ".", hint: "Starts with S" }
           ],
           writingPrompt: grade === 0
-            ? `Say 2 rhyming words out loud to a parent (like cat and hat), or type one word you read today!`
-            : `Write 1–2 complete sentences about your favorite animal, starting with a capital letter and ending with a period.`,
-          writingExemplar: `The happy puppy ran across the green grass. He loves to play catch in the warm sunshine.`,
+            ? `Say 2 words from "${cleanTopic}" out loud to a parent (like rhyming words or today's sounds), or type one word you practiced today!`
+            : `Write 1–2 complete sentences practicing "${cleanTopic}" (start with a capital letter and end with punctuation!).`,
+          writingExemplar: `Today in "${cleanTopic}", I practiced sounding out words carefully and wrote a complete sentence starting with a capital letter and ending with a period.`,
           baseQuiz: []
         };
       } else {
@@ -1604,8 +1616,73 @@
         };
       }
     }
-    // 7. ART & MUSIC
-    else if (code.startsWith("ART") || code.startsWith("MUS") || dept.includes("art") || dept.includes("music")) {
+    // 6B. SPANISH (SPAN-101 / lang-101) — DEDICATED CONVERSATIONAL & GRAMMAR SPANISH!
+    else if (code.startsWith("SPAN") || course.id === "lang-101" || (course.title || "").toLowerCase().includes("spanish")) {
+      category = "spanish";
+      const isYoung = grade <= 5;
+      pack = {
+        objectives: [
+          `Practice "${cleanTopic}" with clear Spanish pronunciation and everyday conversation`,
+          isYoung
+            ? "Speak and understand core Spanish greetings, polite phrases, colors, and numbers 1–10"
+            : "Master Spanish noun gender (el/la), Ser vs. Estar, and regular -AR/-ER/-IR present-tense conjugations",
+          "Write and speak 1–3 real Spanish phrases aloud with confidence!"
+        ],
+        anchorVerse: "Revelation 7:9 — People from every nation, tribe, people, and language praising the Lord together!",
+        bigIdea: isYoung
+          ? `Learning Spanish is fun! Every Spanish vowel has ONE crisp sound (A="ah", E="eh", I="ee", O="oh", U="oo")—say ¡Hola! (Hello), ¡Buenos días! (Good morning), and ¡Muchas gracias! (Thank you)!`
+          : `Spanish unlocks global communication through consistent vowel purity (a-e-i-o-u), clear gender agreement (el/la), the Ser vs. Estar distinction, and predictable -AR/-ER/-IR verb endings!`,
+        sections: [
+          {
+            stepBadge: "PART 1 · SPANISH CONVERSATION & VOCABULARY",
+            heading: `Speaking & Understanding "${cleanTopic}"`,
+            body: isYoung
+              ? `Say these friendly Spanish phrases out loud twice:<br/>• <strong>¡Hola!</strong> = Hello! &nbsp;·&nbsp; <strong>¡Buenos días!</strong> = Good morning!<br/>• <strong>Me llamo ___</strong> = My name is ___ &nbsp;·&nbsp; <strong>¡Por favor!</strong> = Please<br/>• <strong>¡Gracias!</strong> = Thank you &nbsp;·&nbsp; <strong>De nada</strong> = You're welcome<br/>• <strong>Numbers 1–5:</strong> <em>uno, dos, tres, cuatro, cinco</em>!`
+              : `Master today's Spanish structure for <strong>${cleanTopic}</strong>:<br/>• <strong>Greetings &amp; Courtesy:</strong> <em>¡Buenos días! · ¿Cómo estás? · Por favor · Muchas gracias · De nada.</em><br/>• <strong>SER vs. ESTAR (Both mean "to be"):</strong> Use <strong>SER</strong> for identity, origin &amp; time (<em>Yo soy estudiante</em>); use <strong>ESTAR</strong> for feelings &amp; location (<em>Estoy feliz · Está en casa</em>).<br/>• <strong>Regular -AR Verbs (Hablar):</strong> <em>Yo hablo · Tú hablas · Él/Ella habla · Nosotros hablamos · Ellos hablan.</em>`,
+            keyTakeaway: "Say every Spanish phrase OUT LOUD—Spanish vowels (a, e, i, o, u) never change sound!"
+          },
+          {
+            stepBadge: "PART 2 · REAL-WORLD SPANISH PRACTICE",
+            heading: "Using Spanish Around Your Home",
+            body: `Practice a 30-second Spanish dialogue with Mom, Dad, or a sibling today: greet them with <strong>"¡Hola! ¿Cómo estás?"</strong>, answer <strong>"Estoy muy bien, gracias"</strong>, and name 3 objects around the room using <strong>el</strong> (masculine) or <strong>la</strong> (feminine)!`,
+            keyTakeaway: "'How you feel and where you are, always use the verb ESTAR!'"
+          }
+        ],
+        workedExamples: [
+          {
+            badge: "SPANISH WALKTHROUGH 1",
+            title: "Greeting & Introducing Yourself",
+            problem: "How do you say 'Good morning! My name is Josiah. Thank you!' in Spanish?",
+            step1: "Good morning = ¡Buenos días!",
+            step2: "My name is Josiah = Me llamo Josiah.",
+            step3: "Thank you = ¡Gracias! → '¡Buenos días! Me llamo Josiah. ¡Gracias!'",
+            pitfall: "In Spanish, 'H' in Hola is silent (say 'OH-lah') and 'LL' in llamo sounds like 'Y' ('YAH-moh')!"
+          },
+          {
+            badge: "SPANISH GRAMMAR 2",
+            title: "Choosing SER vs. ESTAR",
+            problem: "Fill in the blank: 'Yo ___ en la biblioteca' (I am in the library).",
+            step1: "Ask: Is 'in the library' a LOCATION or a permanent identity?",
+            step2: "It's a LOCATION → always use ESTAR!",
+            step3: "Yo form of estar = estoy → 'Yo estoy en la biblioteca.'",
+            pitfall: "Never use 'soy' for locations—location always takes ESTAR!"
+          }
+        ],
+        wordBank: ["Hola", "Gracias", "Estar", "Ser", "Hablo"],
+        blanks: [
+          { before: "1. To say 'Hello!' in Spanish (with a silent H), write: ", answer: "Hola", after: "!", hint: "Starts with H" },
+          { before: "2. To say 'Thank you!' in Spanish, write: ", answer: "Gracias", after: "!", hint: "Starts with G" },
+          { before: "3. For location or feelings ('where you are and how you feel'), use the Spanish verb ", answer: "Estar", after: ".", hint: "Starts with E" }
+        ],
+        writingPrompt: isYoung
+          ? `Write a friendly Spanish greeting (like ¡Hola! Me llamo ___. ¡Gracias!) for "${cleanTopic}"!`
+          : `Write 2–3 short sentences in Spanish (with English translation) introducing yourself or practicing "${cleanTopic}"!`,
+        writingExemplar: `¡Buenos días! Me llamo Josiah y soy estudiante. Estoy muy feliz hoy. ¡Muchas gracias! (Good morning! My name is Josiah and I am a student. I am very happy today. Thank you very much!)`,
+        baseQuiz: []
+      };
+    }
+    // 7. ART & MUSIC (Strictly Art & Music only — NEVER Spanish, ASL, or Language Arts!)
+    else if ((code.startsWith("ART") || code.startsWith("MUS") || dept.includes("fine art") || dept.includes("music")) && !code.startsWith("SPAN") && !code.startsWith("ASL") && !code.startsWith("ELA") && !code.startsWith("LIT")) {
       category = "art";
       pack = {
         objectives: [`Practice "${cleanTopic}" with fun, step-by-step creative skills`, "Use basic shapes, colors, value shading, and steady musical beat", "Grow creative confidence through joyful practice"],

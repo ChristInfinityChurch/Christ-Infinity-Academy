@@ -335,7 +335,7 @@
       id: "lang-101",
       code: "SPAN-101",
       title: "Modern World Languages: Spanish I & II (Conversational & Career Fluency)",
-      department: "Classical Languages & Arts",
+      department: "Modern Languages",
       gradeLevels: [7, 8, 9, 10, 11, 12],
       division: "high",
       credits: 1.0,

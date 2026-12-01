@@ -693,8 +693,8 @@
         { before: "2. Where and when a story happens is the ", answer: "Setting", after: ".", hint: "Starts with S" },
         { before: "3. A word that names a person, place, or animal is a ", answer: "Noun", after: ".", hint: "Starts with N" }
       ],
-      writingPrompt: "Write 1 short sentence about a happy animal (with a Capital letter and a period!), or type 'Done' after reading aloud!",
-      writingExemplar: "The red bird can sing a sweet song.",
+      writingPrompt: `Write 1 short sentence practicing "${cleanTopic}" (with a Capital letter and a period!), or read it aloud to Mom or Dad and type 'Done'!`,
+      writingExemplar: `In "${cleanTopic}", I practiced starting my sentence with a Capital letter and ending with a period.`,
       quiz: fillQuiz(quizPool, quizTargetCount, w * 23 + d * 5, helper)
     };
   }

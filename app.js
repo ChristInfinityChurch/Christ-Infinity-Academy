@@ -21,6 +21,8 @@
   const STORAGE_KEY = "christ_infinity_academy_state_v16";
   // Permanent unversioned backup vault so family children are NEVER wiped across website updates
   const PERMANENT_ROSTER_KEY = "cia_permanent_family_roster_v1";
+  // Per-device child lock so Mom can lock Alaia's laptop to Alaia and Josiah's laptop to Josiah!
+  const DEVICE_LOCK_KEY = "cia_device_locked_student_v1";
   const OLD_BUNDLED_ELEM_IDS = [
     "theo-k2", "math-k2", "lit-k2", "sci-k2", "hist-k2",
     "theo-35", "math-35", "lit-35", "sci-35", "hist-35"
@@ -179,6 +181,12 @@
     // Remove retired K-2 and 3-5 bundled courses from catalog so separate K, 1, 2, 3, 4, 5 courses show cleanly
     if (Array.isArray(st.courses)) {
       st.courses = st.courses.filter((c) => !OLD_BUNDLED_ELEM_IDS.includes(c.id));
+      // Fix cached SPAN-101 department from "Classical Languages & Arts" -> "Modern Languages" so Spanish NEVER gets Art lessons!
+      st.courses.forEach((c) => {
+        if (c && (c.id === "lang-101" || (c.code || "").toUpperCase().startsWith("SPAN"))) {
+          c.department = "Modern Languages";
+        }
+      });
     }
     // Seamlessly upgrade any existing student's enrolledCourseIds from old K-2 / 3-5 IDs to their exact individual grade ID
     if (st.students && typeof st.students === "object") {
@@ -381,34 +389,140 @@
     return keys.every((k) => ["micah", "hannah", "lucas"].includes(k));
   }
 
+  function getDeviceLockedStudent() {
+    try {
+      const raw = localStorage.getItem(DEVICE_LOCK_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.studentId) return parsed;
+    } catch (e) {}
+    return null;
+  }
+
+  function applyDeviceStudentLock() {
+    const lock = getDeviceLockedStudent();
+    if (!lock) return false;
+    const stu = state.students && state.students[lock.studentId];
+    if (!stu) return false;
+    activeStudentId = stu.id;
+    if (state.authConfig) {
+      state.authConfig.currentRole = "student";
+      state.authConfig.parentPinVerified = false;
+    }
+    alignActiveCourseToSelectedStudent();
+    return true;
+  }
+
+  function lockDeviceToStudent(studentId) {
+    const stu = state.students && state.students[studentId];
+    if (!stu) return;
+    try {
+      localStorage.setItem(DEVICE_LOCK_KEY, JSON.stringify({ studentId: stu.id, studentName: stu.name, lockedAt: new Date().toISOString() }));
+    } catch (e) {}
+    applyDeviceStudentLock();
+    syncStudentDropdowns();
+    updateAuthHeaderUI();
+    try { renderStudentDashboard(); } catch (err) {}
+    try { renderLessonStudio(); } catch (err) {}
+    try { renderScheduleView(); } catch (err) {}
+    switchView("student");
+    showToast(`🔒 This computer is now locked to ${stu.name}'s profile! Every time ${stu.name} opens Christ Infinity Academy, it will open straight to their classes.`);
+  }
+
+  function unlockDeviceStudentWithPin() {
+    const expectedPin = (state.parentProfile && state.parentProfile.parentPin) || (state.authConfig && state.authConfig.parentPin) || "2026";
+    const entered = window.prompt(`Enter Parent PIN to unlock this computer (default: 2026):`);
+    if (entered === null) return;
+    if (String(entered).trim() !== String(expectedPin).trim()) {
+      showToast("⚠️ Incorrect Parent PIN. Device remains locked to Student Mode.");
+      return;
+    }
+    try {
+      localStorage.removeItem(DEVICE_LOCK_KEY);
+    } catch (e) {}
+    if (state.authConfig) {
+      state.authConfig.currentRole = "parent";
+      state.authConfig.parentPinVerified = true;
+    }
+    syncStudentDropdowns();
+    updateAuthHeaderUI();
+    try { renderParentDashboard(); } catch (err) {}
+    try { renderStudentDashboard(); } catch (err) {}
+    switchView("parent");
+    showToast("🔓 Parent PIN verified! Device unlocked to Parent Mode.");
+  }
+
   function syncStudentDropdowns() {
     const list = getStudentList();
-    if (list.length > 0) {
+    const lock = getDeviceLockedStudent();
+    const lockedStu = lock && state.students && state.students[lock.studentId] ? state.students[lock.studentId] : null;
+
+    if (lockedStu) {
+      activeStudentId = lockedStu.id;
+    } else if (list.length > 0) {
       if (!state.students[activeStudentId]) activeStudentId = list[0].id;
       if (!state.students[activeParentChildId]) activeParentChildId = list[0].id;
     }
 
     const stuSelect = document.getElementById("activeStudentSelect");
     if (stuSelect) {
-      if (list.length === 0) {
-        stuSelect.innerHTML = `<option value="">No students enrolled yet</option>`;
+      if (lockedStu) {
+        stuSelect.innerHTML = `<option value="${lockedStu.id}">🔒 ${lockedStu.name} (${formatGradeLabel(lockedStu.grade)} · Locked to This Computer)</option>`;
+        stuSelect.value = lockedStu.id;
+        stuSelect.disabled = true;
       } else {
-        stuSelect.innerHTML = list
-          .map((s) => `<option value="${s.id}">${s.name} (${formatGradeLabel(s.grade)} · ${s.track})</option>`)
-          .join("");
-        stuSelect.value = activeStudentId;
+        stuSelect.disabled = false;
+        if (list.length === 0) {
+          stuSelect.innerHTML = `<option value="">No students enrolled yet</option>`;
+        } else {
+          stuSelect.innerHTML = list
+            .map((s) => `<option value="${s.id}">${s.name} (${formatGradeLabel(s.grade)} · ${s.track})</option>`)
+            .join("");
+          stuSelect.value = activeStudentId;
+        }
+      }
+
+      // Inject or update the sleek 1-click Lock / Unlock bar right below the student selector
+      let lockBar = document.getElementById("studentDeviceLockBar");
+      if (!lockBar && stuSelect.parentElement) {
+        lockBar = document.createElement("div");
+        lockBar.id = "studentDeviceLockBar";
+        lockBar.style.cssText = "margin-top:0.45rem; display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;";
+        stuSelect.parentElement.appendChild(lockBar);
+      }
+      if (lockBar) {
+        if (lockedStu) {
+          lockBar.innerHTML = `
+            <span class="badge badge-emerald" style="font-size:0.72rem;">🔒 Locked to ${lockedStu.name}</span>
+            <button type="button" class="btn btn-outline btn-sm" data-unlock-device-student="true" style="padding:0.2rem 0.55rem; font-size:0.72rem; background:rgba(255,255,255,0.92); color:#0A192F;">🔓 Parent Unlock (PIN)</button>
+          `;
+        } else if (list.length > 0 && state.students[activeStudentId]) {
+          const curStu = state.students[activeStudentId];
+          lockBar.innerHTML = `
+            <button type="button" class="btn btn-secondary btn-sm" data-lock-device-student="${curStu.id}" style="padding:0.22rem 0.6rem; font-size:0.73rem;">🔒 Lock This Computer to ${curStu.name}</button>
+          `;
+        } else {
+          lockBar.innerHTML = "";
+        }
       }
     }
 
     const schedSelect = document.getElementById("scheduleStudentSelect");
     if (schedSelect) {
-      if (list.length === 0) {
-        schedSelect.innerHTML = `<option value="">No students enrolled yet</option>`;
+      if (lockedStu) {
+        schedSelect.innerHTML = `<option value="${lockedStu.id}">🔒 ${lockedStu.name} (${formatGradeLabel(lockedStu.grade)} Schedule)</option>`;
+        schedSelect.value = lockedStu.id;
+        schedSelect.disabled = true;
       } else {
-        schedSelect.innerHTML = list
-          .map((s) => `<option value="${s.id}">${s.name} (${formatGradeLabel(s.grade)} Schedule)</option>`)
-          .join("");
-        schedSelect.value = activeStudentId;
+        schedSelect.disabled = false;
+        if (list.length === 0) {
+          schedSelect.innerHTML = `<option value="">No students enrolled yet</option>`;
+        } else {
+          schedSelect.innerHTML = list
+            .map((s) => `<option value="${s.id}">${s.name} (${formatGradeLabel(s.grade)} Schedule)</option>`)
+            .join("");
+          schedSelect.value = activeStudentId;
+        }
       }
     }
   }
@@ -2649,6 +2763,9 @@
                 <p style="font-size:0.86rem; color:var(--text-secondary); margin:0.35rem 0 0;">${statusDetail}</p>
               </div>
               <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
+                <button type="button" class="btn ${window.isAcademyNoYouTubeMode && window.isAcademyNoYouTubeMode() ? "btn-emerald" : "btn-outline"} btn-sm" data-toggle-no-youtube="${window.isAcademyNoYouTubeMode && window.isAcademyNoYouTubeMode() ? "off" : "on"}" title="Switch between YouTube videos and Built-In Narrated Audio Lessons for kids whose computers block YouTube">
+                  ${window.isAcademyNoYouTubeMode && window.isAcademyNoYouTubeMode() ? "🎧 No-YouTube Audio Mode: ON" : "🔇 Enable No-YouTube Audio Mode"}
+                </button>
                 ${
                   cloudSess
                     ? `<button type="button" class="btn btn-primary btn-sm" id="parentSyncCloudNowBtn">↻ Sync Across Devices Now</button>`
@@ -2716,6 +2833,7 @@
             <h3>${child.name}</h3>
             <p style="font-size:0.84rem; color:var(--text-secondary);">Enrolled in ${cList.length} Courses (${cList.length * 5} Weekly Modules) · Clock Hours: ${child.loggedClockHours || 0}/${child.requiredClockHours || 900} hrs</p>
             <div style="display:flex; gap:0.4rem; margin-top:0.55rem; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" style="padding:0.25rem 0.55rem; font-size:0.74rem;" data-lock-device-student="${child.id}">🔒 Lock This Computer to ${child.name}</button>
               <button type="button" class="btn btn-outline btn-sm" style="padding:0.25rem 0.55rem; font-size:0.74rem;" data-edit-student-courses="${child.id}">📚 Edit Courses</button>
               <button type="button" class="btn btn-outline btn-sm" style="padding:0.25rem 0.55rem; font-size:0.74rem; border-color:#DC2626; color:#B91C1C;" data-remove-student="${child.id}">Remove</button>
             </div>
@@ -4799,6 +4917,36 @@
         return;
       }
 
+      const lockDeviceBtn = e.target.closest("[data-lock-device-student]");
+      if (lockDeviceBtn) {
+        e.stopPropagation();
+        const sid = lockDeviceBtn.getAttribute("data-lock-device-student");
+        lockDeviceToStudent(sid);
+        return;
+      }
+
+      if (e.target.closest("[data-unlock-device-student]")) {
+        e.stopPropagation();
+        unlockDeviceStudentWithPin();
+        return;
+      }
+
+      const noYtBtn = e.target.closest("[data-toggle-no-youtube]");
+      if (noYtBtn) {
+        const turnOn = noYtBtn.getAttribute("data-toggle-no-youtube") === "on";
+        if (typeof window.setAcademyNoYouTubeMode === "function") {
+          window.setAcademyNoYouTubeMode(turnOn);
+        }
+        try { renderLessonStudio(); } catch (err) {}
+        try { renderParentDashboard(); } catch (err) {}
+        showToast(
+          turnOn
+            ? "🎧 Kid-Safe No-YouTube Audio Mode ON! Lessons now play built-in narrated audio instead of YouTube."
+            : "📺 YouTube Lesson Videos re-enabled on this computer."
+        );
+        return;
+      }
+
       if (e.target.closest("[data-open-add-student]")) {
         openAddStudentModal(null, false);
         return;
@@ -5111,6 +5259,11 @@
       const switchRoleBtn = e.target.closest("[data-switch-auth-role]");
       if (switchRoleBtn) {
         const newRole = switchRoleBtn.getAttribute("data-switch-auth-role");
+        if (newRole !== "student" && getDeviceLockedStudent()) {
+          unlockDeviceStudentWithPin();
+          closeModal();
+          return;
+        }
         if (state.authConfig) {
           state.authConfig.currentRole = newRole;
           state.authConfig.parentPinVerified = newRole !== "student";
@@ -5723,13 +5876,14 @@
             }
             state.authConfig.currentRole = res.session.role || "parent";
             state.authConfig.parentPinVerified = res.session.role !== "student";
+            const wasDeviceLocked = applyDeviceStudentLock();
             syncStudentDropdowns();
             alignActiveCourseToSelectedStudent();
             updateAuthHeaderUI();
             closeModal();
 
             const studentCount = getStudentList().length;
-            const isParentOrAdmin = (res.session.role || "parent") !== "student";
+            const isParentOrAdmin = !wasDeviceLocked && (res.session.role || "parent") !== "student";
             try { renderParentDashboard(); } catch (err) {}
             try { renderStudentDashboard(); } catch (err) {}
             try { renderLessonStudio(); } catch (err) {}
@@ -6434,6 +6588,7 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     bindEvents();
+    const lockedOnBoot = applyDeviceStudentLock();
     try { updateAuthHeaderUI(); } catch (err) { console.warn("updateAuthHeaderUI:", err); }
     try { renderPathwaysView(); } catch (err) { console.warn("renderPathwaysView:", err); }
     try { renderCatalog(); } catch (err) { console.warn("renderCatalog:", err); }
@@ -6444,6 +6599,9 @@
     try { renderScheduleView(); } catch (err) { console.warn("renderScheduleView:", err); }
     try { renderParentDashboard(); } catch (err) { console.warn("renderParentDashboard:", err); }
     try { renderTeacherDashboard(); } catch (err) { console.warn("renderTeacherDashboard:", err); }
+    if (lockedOnBoot) {
+      try { switchView("student"); } catch (err) {}
+    }
 
     // Wire 1-click "Install App" button via delegated click so it ALWAYS responds on every device!
     document.addEventListener("click", async (ev) => {
@@ -6498,6 +6656,7 @@
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             backupPermanentFamilyRoster(state, false);
           } catch (err) {}
+          const lockedAfterSync = applyDeviceStudentLock();
           syncStudentDropdowns();
           alignActiveCourseToSelectedStudent();
           updateAuthHeaderUI();
@@ -6505,6 +6664,9 @@
           try { renderLessonStudio(); } catch (err) {}
           try { renderScheduleView(); } catch (err) {}
           try { renderParentDashboard(); } catch (err) {}
+          if (lockedAfterSync) {
+            try { switchView("student"); } catch (err) {}
+          }
           const cnt = getStudentList().length;
           showToast(`☁️ Synced ${cnt} child ${cnt === 1 ? "profile" : "profiles"} from Supabase Cloud.`);
         } else if (cloudErr) {

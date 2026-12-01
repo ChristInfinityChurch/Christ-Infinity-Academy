@@ -322,15 +322,21 @@
           keyTakeaway: "Reading aloud for 10 joyful minutes a day is the #1 Pre-K superpower!"
         }
       ],
-      examples: [
-        { badge: "PRE-K ABC EXAMPLE", title: `Spotting Letter ${letterObj.l}`, problem: `Which word goes with ${letterObj.l}: ${letterObj.w1} or ${alt1.w1}?`, step1: `Say the ${letterObj.l} sound: ${letterObj.s}.`, step2: `Listen to ${letterObj.w1} — it matches!`, step3: `Yay! ${letterObj.l} is for ${letterObj.w1}!` },
-        { badge: "PRE-K RHYME EXAMPLE", title: "Silly Rhyming Game", problem: "Does DOG rhyme with FROG?", step1: "Say DOG slowly: d-OG.", step2: "Say FROG slowly: fr-OG.", step3: "They both end with -OG—YES, they rhyme!" }
+      workedExamples: [
+        { badge: "PRE-K ABC EXAMPLE", title: `Spotting Letter ${letterObj.l}`, problem: `Which word goes with ${letterObj.l}: ${letterObj.w1} or ${alt1.w1}?`, step1: `Say the ${letterObj.l} sound: ${letterObj.s}.`, step2: `Listen to ${letterObj.w1} — it matches!`, step3: `Yay! ${letterObj.l} is for ${letterObj.w1}!`, pitfall: "Say the sound slowly and smile together!" },
+        { badge: "PRE-K RHYME EXAMPLE", title: "Silly Rhyming Game", problem: "Does DOG rhyme with FROG?", step1: "Say DOG slowly: d-OG.", step2: "Say FROG slowly: fr-OG.", step3: "They both end with -OG—YES, they rhyme!", pitfall: "Clap on the rhyming endings!" }
+      ],
+      wordBank: [letterObj.l, "Rhyme", "Story"],
+      blanks: [
+        { before: `1. Today's big Letter of the Week is the letter `, answer: letterObj.l, after: `!`, hint: `Letter ${letterObj.l}` },
+        { before: `2. Words with the same ending sound (like cat and hat) `, answer: "Rhyme", after: `!`, hint: "Starts with R" }
       ],
       practiceSet: [
         { prompt: `Trace BIG ${letterObj.l} in the air with your finger 3 times!`, hint: "Make it huge like writing in the sky!", answer: `Traced ${letterObj.l}!` },
         { prompt: `Find something in the room or on a cereal box with the letter ${letterObj.l}!`, hint: "Look on book covers too!", answer: `Found letter ${letterObj.l}!` }
       ],
       writingPrompt: `Practice writing BIG ${letterObj.l} and little ${letterObj.l.toLowerCase()} with a chunky crayon, then draw ${letterObj.w1}!`,
+      writingExemplar: `Letter ${letterObj.l} says ${letterObj.s} as in ${letterObj.w1}!`,
       quiz: fillQuiz(quizPool, quizTargetCount, w * 53 + d * 7, helper)
     };
   }
